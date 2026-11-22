@@ -10,6 +10,12 @@ MORVEN is an evidence-backed, hybrid AI application that helps maintenance teams
 
 Early development for the Google / Devpost **#BuildHybridAI 2026** hackathon (deadline 30 November 2026, 23:00 WAT).
 
+## Docs
+
+- [Start here](docs/START_HERE.md): build order and scope-cutting rule
+- [Product Requirements (PRD)](docs/MORVEN_PRD.md)
+- [Technical Requirements (TRD)](docs/MORVEN_TRD.md)
+
 ## License
 
 [MIT](LICENSE)
