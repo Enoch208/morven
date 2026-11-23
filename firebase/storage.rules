@@ -15,7 +15,9 @@ service firebase.storage {
 
     match /orgs/{orgId}/evidence/{eventId}/{fileName} {
       allow read: if activeMember(orgId);
-      allow create: if activeMember(orgId) &&
+      // `resource == null`: an upload to an existing path must never replace evidence.
+      allow create: if resource == null &&
+        activeMember(orgId) &&
         eventId.matches('^[A-Za-z0-9_-]{6,80}$') &&
         fileName.matches('^[A-Za-z0-9_-]{1,80}[.](jpg|png)$') &&
         request.resource.size > 0 &&
@@ -24,6 +26,7 @@ service firebase.storage {
          (fileName.matches('.*[.]png$') && request.resource.contentType == 'image/png')) &&
         // Bind the object to its uploader so another member cannot pre-claim a path.
         request.resource.metadata != null &&
+        'authorUid' in request.resource.metadata &&
         request.resource.metadata.authorUid == request.auth.uid;
       allow update, delete: if false;
     }
