@@ -93,6 +93,20 @@ export async function seedOrg(db: Firestore, opts: SeedOptions, now: () => strin
   for (const a of DEMO_ASSETS) await reevaluateAsset(db, opts.orgId, a.assetId, now);
 }
 
+/** Daily caps for the public demo (TRD §13.5, §18.2). Override via environment. */
+const DEMO_SESSIONS_PER_DAY = Number(process.env.MORVEN_DEMO_SESSIONS_PER_DAY ?? 500);
+const DEMO_RESETS_PER_SESSION_PER_DAY = Number(process.env.MORVEN_DEMO_RESETS_PER_DAY ?? 20);
+
+/** Atomically consume one unit of a daily quota; throws RATE_LIMITED when exhausted. */
+async function consumeQuota(db: Firestore, key: string, limit: number, now: () => string) {
+  const ref = refs(db).system(key);
+  await db.runTransaction(async (tx) => {
+    const used = ((await tx.get(ref)).get('count') as number | undefined) ?? 0;
+    if (used >= limit) throw new MorvenError('RATE_LIMITED', 'The demo is busy today. Please try again tomorrow.');
+    tx.set(ref, { count: used + 1, updatedAt: now() });
+  });
+}
+
 export const demoSessionIdFor = (uid: string) => `ds_${sha256Hex(`demo:${uid}`).slice(0, 16)}`;
 export const demoOrgIdFor = (sessionId: string) => `demo_${sessionId}`;
 
@@ -113,9 +127,19 @@ export async function startDemoSession(db: Firestore, uid: string, role: Role, s
   const r = refs(db);
   const existing = await r.org(orgId).get();
   if (existing.exists) {
-    await r.member(orgId, uid).update({ role, updatedAt: now() });
+    // Repair rather than fail: recreate a missing member doc (finding 10).
+    await r.member(orgId, uid).set(
+      { orgId, memberId: uid, role, active: true, siteIds: [DEMO_SITE.siteId], displayName: 'You (demo reviewer)', synthetic: false, updatedAt: now() },
+      { merge: true },
+    );
+    // Finish any projection a previous seed left unevaluated.
+    const assets = await db.collection(`orgs/${orgId}/assets`).get();
+    for (const a of assets.docs) {
+      if (a.get('revision') !== a.get('evaluatedRevision') || !a.get('latestCheckRunId')) await reevaluateAsset(db, orgId, a.id, now);
+    }
     return { sessionId, orgId, created: false };
   }
+  await consumeQuota(db, `demoSessions_${now().slice(0, 10)}`, DEMO_SESSIONS_PER_DAY, now);
   await seedOrg(db, { orgId, name: `${DEMO_SITE.name} (your demo)`, scenario, members: sessionMembers(uid, role), demoSession: { sessionId, ownerUid: uid } }, now);
   return { sessionId, orgId, created: true };
 }
@@ -129,7 +153,10 @@ async function assertOwnDemoOrg(db: Firestore, uid: string, orgId: string) {
 
 export async function switchDemoRole(db: Firestore, uid: string, orgId: string, role: Role, now: () => string) {
   await assertOwnDemoOrg(db, uid, orgId);
-  await refs(db).member(orgId, uid).update({ role, updatedAt: now() });
+  await refs(db).member(orgId, uid).set(
+    { orgId, memberId: uid, role, active: true, siteIds: [DEMO_SITE.siteId], displayName: 'You (demo reviewer)', synthetic: false, updatedAt: now() },
+    { merge: true },
+  );
   return { orgId, role };
 }
 
@@ -138,6 +165,7 @@ export async function requestDemoReset(db: Firestore, uid: string, sessionId: st
   if (sessionId !== demoSessionIdFor(uid)) throw new MorvenError('NOT_DEMO_SESSION', 'You can only reset your own demo session.');
   const orgId = demoOrgIdFor(sessionId);
   await assertOwnDemoOrg(db, uid, orgId);
+  await consumeQuota(db, `demoReset_${sessionId}_${now().slice(0, 10)}`, DEMO_RESETS_PER_SESSION_PER_DAY, now);
   const role = ((await refs(db).member(orgId, uid).get()).get('role') as Role | undefined) ?? 'SHIFT_LEAD';
   await db.recursiveDelete(refs(db).org(orgId));
   await seedOrg(db, { orgId, name: `${DEMO_SITE.name} (your demo)`, scenario, members: sessionMembers(uid, role), demoSession: { sessionId, ownerUid: uid } }, now);
