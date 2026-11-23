@@ -30,7 +30,7 @@ const acked = (assetId: string, uid = 'lead_1'): HandoverAction => ({
   handoverId: 'ho_1',
   assetId,
   kind: 'RESOLVE_CHECK',
-  checkRunId: null,
+  checkRunId: '3_P_v1',
   outcomeAtCreation: 'FAIL',
   requirementCodes: [],
   severity: 'BLOCKER',
@@ -72,6 +72,11 @@ describe('handover finalization guard (TRD §10.7, §17.2)', () => {
     const d = decideFinalization('TRANSFER_WITH_OPEN_ACTIONS', [verified, blocked], [acked('FACP-02')]);
     expect(d).toEqual({ allowed: true, outstandingAssetIds: ['FACP-02'] });
     expect(blocked.projection.currentState).toBe('NEEDS_REVIEW');
+  });
+
+  it('review finding 5: an acknowledgment against an older check run does not cover new blockers', () => {
+    const stale = { ...acked('FACP-02'), checkRunId: '2_P_v1' };
+    expect(decideFinalization('TRANSFER_WITH_OPEN_ACTIONS', [blocked], [stale])).toMatchObject({ allowed: false, code: 'UNASSIGNED_OPEN_ACTION' });
   });
 
   it('non-transferable critical blockers require escalation', () => {

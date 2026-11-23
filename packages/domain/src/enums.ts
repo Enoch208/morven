@@ -64,6 +64,7 @@ export const REJECTION_REASONS = [
   'BAD_CLAIM_SPAN',
   'TOO_LARGE',
   'POLICY_REJECTED',
+  'RATE_LIMITED',
 ] as const;
 export type RejectionReason = (typeof REJECTION_REASONS)[number];
 
@@ -132,6 +133,7 @@ export const ERROR_CODES = [
   'NON_TRANSFERABLE_BLOCKER',
   'ALREADY_FINALIZED',
   'NOT_DEMO_SESSION',
+  'RATE_LIMITED',
 ] as const;
 export type MorvenErrorCode = (typeof ERROR_CODES)[number];
 

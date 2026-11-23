@@ -22,7 +22,7 @@ import { allowedStructuredKeys, qualifiedRolesFor } from '@morven/policy';
  * Side-effect free so it is safe inside a retrying Firestore transaction.
  */
 
-export type AttachmentMeta = { contentType: string; size: number; md5Hash: string | null };
+export type AttachmentMeta = { contentType: string; size: number; md5Hash: string | null; authorUid: string | null };
 
 export type IngestContext = {
   orgId: string;
@@ -94,6 +94,8 @@ export function validateIncoming(raw: unknown, ctx: IngestContext): ValidationOu
     const expectedType = p.ext === 'png' ? 'image/png' : 'image/jpeg';
     if (meta.contentType !== expectedType) return reject('INVALID_EVIDENCE_PATH', `attachment type mismatch: ${path}`);
     if (meta.size <= 0 || meta.size > LIMITS.attachmentBytesMax) return reject('TOO_LARGE', `attachment too large: ${path}`);
+    // The object must have been uploaded by this event's author (Storage rules bind it).
+    if (meta.authorUid !== inc.authorUid) return reject('INVALID_EVIDENCE_PATH', `attachment was not uploaded by the author: ${path}`);
     attachments.push({ path, contentType: expectedType, size: meta.size, md5Hash: meta.md5Hash });
   }
   if (new Set(inc.declaredAttachmentPaths).size !== inc.declaredAttachmentPaths.length)
@@ -114,7 +116,11 @@ export function validateIncoming(raw: unknown, ctx: IngestContext): ValidationOu
     }
   }
 
-  // Corrections must name an existing event on the same asset.
+  // Only CORRECTION events may supersede, and they must name an existing event on the
+  // same asset. Whether a correction takes effect is decided by the engine (author,
+  // verifier role or CONFIRM_CORRECTION review), never by ingestion alone.
+  if (inc.supersedesEventId && inc.sourceType !== 'CORRECTION')
+    return reject('POLICY_REJECTED', 'only a CORRECTION may supersede another event');
   if (inc.sourceType === 'CORRECTION' && !inc.supersedesEventId)
     return reject('POLICY_REJECTED', 'a correction must reference the event it supersedes');
   if (inc.supersedesEventId) {

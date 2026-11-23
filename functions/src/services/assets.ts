@@ -8,6 +8,7 @@ import { toAssetIdentity, toPolicy, toProjection } from './convert.js';
 import { MorvenError } from './errors.js';
 import { sha256Hex } from './ingest-core.js';
 import { refs } from './paths.js';
+import { reevaluateAsset } from './projector.js';
 
 /**
  * Record an authorized documentary verification (TRD §8.3 recordVerification, §10.6).
@@ -82,7 +83,9 @@ export async function recordVerification(
 /**
  * Human review decisions (FR-051): request clarification, challenge an extraction,
  * confirm a correction, dismiss a candidate (with reason) or escalate. These are
- * immutable records and never change a canonical check outcome (FR-045, PRD §7.5).
+ * immutable records. Only CONFIRM_CORRECTION affects evaluation: a verifier-role
+ * confirmation makes a pending CORRECTION effective, so it bumps the asset revision
+ * and triggers re-evaluation. Other kinds never change a check (FR-045, PRD §7.5).
  */
 export async function recordReviewDecision(
   db: Firestore,
@@ -92,18 +95,37 @@ export async function recordReviewDecision(
 ) {
   const r = refs(db);
   const reviewId = `rev_${sha256Hex(`${uid}:${req.idempotencyKey}`).slice(0, 20)}`;
-  return db.runTransaction(async (tx) => {
+  const outcome = await db.runTransaction(async (tx) => {
     const actor = await requireMember(db, req.orgId, uid, ['SHIFT_LEAD', 'SUPERVISOR'], tx);
     const existing = await tx.get(r.review(req.orgId, req.assetId, reviewId));
-    if (existing.exists) return { reviewId, replayed: true };
+    if (existing.exists) return { reviewId, replayed: true, reevaluate: false };
     const assetSnap = await tx.get(r.asset(req.orgId, req.assetId));
-    if (!assetSnap.exists) throw new MorvenError('NOT_FOUND', 'Asset not found.');
+    const asset = toAssetIdentity(req.orgId, assetSnap.data());
+    if (!asset) throw new MorvenError('NOT_FOUND', 'Asset not found.');
     const eventSnaps = await Promise.all(req.eventIds.map((id) => tx.get(r.event(req.orgId, id))));
     const invalid = eventSnaps.filter((s) => !s.exists || s.get('assetId') !== req.assetId).map((s) => s.id);
     if (invalid.length > 0) throw new MorvenError('BAD_SOURCE_REFERENCE', 'Referenced evidence does not exist on this asset.', { invalidIds: invalid });
     if (req.checkRunId && !(await tx.get(r.checkRun(req.orgId, req.assetId, req.checkRunId))).exists) {
       throw new MorvenError('BAD_SOURCE_REFERENCE', 'Referenced check run does not exist.');
     }
+
+    let assetRevision: number | null = null;
+    if (req.kind === 'CONFIRM_CORRECTION') {
+      const policy = toPolicy((await tx.get(r.policyVersion(req.orgId, policyDocId(asset.policyId, asset.policyVersion)))).data());
+      if (!policy) throw new MorvenError('NOT_FOUND', 'Asset policy is unavailable.');
+      if (!(policy.verifierRoles as readonly string[]).includes(actor.role)) {
+        throw new MorvenError('INSUFFICIENT_ROLE', 'Only a policy verifier can confirm a correction.');
+      }
+      if (eventSnaps.length !== 1 || eventSnaps[0]!.get('sourceType') !== 'CORRECTION') {
+        throw new MorvenError('INVALID_ARGUMENT', 'Confirm exactly one CORRECTION event.');
+      }
+      if (eventSnaps[0]!.get('authorUid') === uid) {
+        throw new MorvenError('INVALID_ARGUMENT', 'A correction cannot be confirmed by its own author.');
+      }
+      assetRevision = ((assetSnap.get('revision') as number | undefined) ?? 0) + 1;
+      tx.update(r.asset(req.orgId, req.assetId), { revision: assetRevision });
+    }
+
     const record: ReviewDecision = {
       schemaVersion: 1,
       reviewId,
@@ -113,11 +135,14 @@ export async function recordReviewDecision(
       eventIds: [...new Set(req.eventIds)].sort(),
       checkRunId: req.checkRunId ?? null,
       priorState: toProjection(assetSnap.data()).currentState,
+      assetRevision,
       actorUid: uid,
       actorRole: actor.role,
       at: now(),
     };
     tx.create(r.review(req.orgId, req.assetId, reviewId), record);
-    return { reviewId, replayed: false };
+    return { reviewId, replayed: false, reevaluate: assetRevision !== null };
   });
+  if (outcome.reevaluate) await reevaluateAsset(db, req.orgId, req.assetId, now);
+  return { reviewId: outcome.reviewId, replayed: outcome.replayed };
 }

@@ -185,10 +185,16 @@ export type Handover = {
   lastEvaluatedAssetRevisions: Record<string, number>;
   openActionCount: number;
   allChecksPass: boolean;
+  /** Assets still carrying unresolved work, derived from current projections. */
+  outstandingAssetIds: string[];
+  /** Open actions whose check snapshot no longer matches the asset's current check. */
+  staleActionIds: string[];
+  summaryUpdatedAt: string;
   closedVerifiedAt: string | null;
   transferredWithOpenActionsAt: string | null;
   finalizationMode: FinalizationMode | null;
   finalizationIdempotencyKey: string | null;
+  finalizedByUid: string | null;
   createdByUid: string;
   createdAt: string;
   synthetic: boolean;
@@ -240,6 +246,8 @@ export type ReviewDecision = {
   eventIds: string[];
   checkRunId: string | null;
   priorState: AssetState | null;
+  /** Set for CONFIRM_CORRECTION: the asset revision this confirmation created. */
+  assetRevision: number | null;
   actorUid: string;
   actorRole: Role;
   at: string;

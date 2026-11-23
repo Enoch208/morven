@@ -114,7 +114,7 @@ describe('ingestion validation (TRD §8.1, §17.3)', () => {
 
   it('validates attachment paths and server-observed Storage metadata', () => {
     const good = `orgs/${ORG}/evidence/01KCLAIM0001/img1.jpg`;
-    const meta = { contentType: 'image/jpeg', size: 1000, md5Hash: 'abc' };
+    const meta = { contentType: 'image/jpeg', size: 1000, md5Hash: 'abc', authorUid: 'tech_1' };
     expect(reason(envelope({ declaredAttachmentPaths: [good] }), ctx({ attachments: { [good]: meta } }))).toBe('OK');
     expect(reason(envelope({ declaredAttachmentPaths: [`orgs/org_b_000/evidence/01KCLAIM0001/img1.jpg`] }))).toBe('INVALID_EVIDENCE_PATH');
     expect(reason(envelope({ declaredAttachmentPaths: [`orgs/${ORG}/evidence/OTHEREVENT1/img1.jpg`] }))).toBe('INVALID_EVIDENCE_PATH');
@@ -122,6 +122,9 @@ describe('ingestion validation (TRD §8.1, §17.3)', () => {
     expect(reason(envelope({ declaredAttachmentPaths: [good] }), ctx({ attachments: { [good]: null } }))).toBe('MISSING_ATTACHMENT');
     expect(reason(envelope({ declaredAttachmentPaths: [good] }), ctx({ attachments: { [good]: { ...meta, contentType: 'text/html' } } }))).toBe('INVALID_EVIDENCE_PATH');
     expect(reason(envelope({ declaredAttachmentPaths: [good] }), ctx({ attachments: { [good]: { ...meta, size: 6 * 1024 * 1024 } } }))).toBe('TOO_LARGE');
+    // Review finding 9: an object uploaded by another member cannot be cited.
+    expect(reason(envelope({ declaredAttachmentPaths: [good] }), ctx({ attachments: { [good]: { ...meta, authorUid: 'someone_else' } } }))).toBe('INVALID_EVIDENCE_PATH');
+    expect(reason(envelope({ declaredAttachmentPaths: [good] }), ctx({ attachments: { [good]: { ...meta, authorUid: null } } }))).toBe('INVALID_EVIDENCE_PATH');
   });
 
   it('accepts privileged structured fields only on inspection/test records from qualified roles', () => {
@@ -132,6 +135,12 @@ describe('ingestion validation (TRD §8.1, §17.3)', () => {
     // Field not recognised by the asset class (door policy has no bypass status).
     const door = { ...facp, assetId: 'FACP-02', assetType: 'ACCESS_DOOR' as const };
     expect(reason(insp, ctx({ asset: door, policy: ACCESS_DOOR_RESTORE_V1 }))).toBe('POLICY_REJECTED');
+  });
+
+  it('only CORRECTION events may supersede (review finding 2)', () => {
+    const target = { supersedesTarget: { eventId: 'evt_old', assetId: 'FACP-02' } };
+    expect(reason(envelope({ supersedesEventId: 'evt_old' }), ctx(target))).toBe('POLICY_REJECTED');
+    expect(reason(envelope({ sourceType: 'INSPECTION_RECORD', candidateClaims: [], structuredFields: { bypassStatus: 'OFF' }, supersedesEventId: 'evt_old' }), ctx(target))).toBe('POLICY_REJECTED');
   });
 
   it('requires corrections to supersede an existing event on the same asset', () => {

@@ -76,15 +76,23 @@ export function decideFinalization(
       assetIds: nonTransferable.map((a) => a.assetId),
     };
   }
+  // The incoming owner must have acknowledged the asset's *current* check run, not an
+  // older one: new blockers after acknowledgment require a fresh assignment (finding 5).
   const unowned = outstanding.filter((a) => {
     const action = actions.find((x) => x.assetId === a.assetId && x.state !== 'RESOLVED');
-    return !action || !action.assigneeUid || action.acknowledgedByUid !== action.assigneeUid;
+    return (
+      !action ||
+      !action.assigneeUid ||
+      action.state !== 'ACKNOWLEDGED' ||
+      action.acknowledgedByUid !== action.assigneeUid ||
+      action.checkRunId !== a.projection.latestCheckRunId
+    );
   });
   if (unowned.length > 0) {
     return {
       allowed: false,
       code: 'UNASSIGNED_OPEN_ACTION',
-      message: 'Every open action needs a named incoming owner who has acknowledged it.',
+      message: 'Every open action needs a named incoming owner who has acknowledged the current check.',
       assetIds: unowned.map((a) => a.assetId),
     };
   }
@@ -111,4 +119,17 @@ export function buildHandoverActions(handoverId: string, assets: readonly Handov
     acknowledgedAt: null,
     note: null,
   }));
+}
+
+/** Derived handover summary fields, recomputed from current asset views (FR-012, FR-050). */
+export function summarizeHandover(assets: readonly HandoverAssetView[], actions: readonly HandoverAction[]) {
+  return {
+    allChecksPass: assets.every((a) => a.latestCheck !== null && (a.latestCheck.outcome === 'PASS' || a.latestCheck.outcome === 'NOT_APPLICABLE')),
+    outstandingAssetIds: assets.filter(isOutstanding).map((a) => a.assetId),
+    openActionCount: actions.filter((a) => a.state !== 'RESOLVED').length,
+    staleActionIds: actions
+      .filter((x) => x.state !== 'RESOLVED' && x.checkRunId !== (assets.find((a) => a.assetId === x.assetId)?.projection.latestCheckRunId ?? null))
+      .map((x) => x.actionId),
+    lastEvaluatedAssetRevisions: Object.fromEntries(assets.map((a) => [a.assetId, a.projection.evaluatedRevision])),
+  };
 }

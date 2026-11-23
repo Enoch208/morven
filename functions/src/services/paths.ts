@@ -22,4 +22,8 @@ export const refs = (db: Firestore) => ({
   decision: (orgId: string, handoverId: string, id: string) => db.doc(`orgs/${orgId}/handovers/${handoverId}/decisions/${id}`),
   decisions: (orgId: string, handoverId: string) => db.collection(`orgs/${orgId}/handovers/${handoverId}/decisions`),
   demoSession: (orgId: string, sessionId: string) => db.doc(`orgs/${orgId}/demoSessions/${sessionId}`),
+  usage: (orgId: string, key: string) => db.doc(`orgs/${orgId}/usage/${key}`),
+  reviews: (orgId: string, assetId: string) => db.collection(`orgs/${orgId}/assets/${assetId}/reviews`),
+  handovers: (orgId: string) => db.collection(`orgs/${orgId}/handovers`),
+  system: (key: string) => db.doc(`system/${key}`),
 });

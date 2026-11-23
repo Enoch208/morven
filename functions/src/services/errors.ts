@@ -25,6 +25,7 @@ const HTTPS_CODE: Partial<Record<MorvenErrorCode, FunctionsErrorCode>> = {
   UNASSIGNED_OPEN_ACTION: 'failed-precondition',
   NON_TRANSFERABLE_BLOCKER: 'failed-precondition',
   ALREADY_FINALIZED: 'failed-precondition',
+  RATE_LIMITED: 'resource-exhausted',
 };
 
 export function toHttpsError(err: unknown): HttpsError {

@@ -11,8 +11,8 @@ import {
   actionIdFor,
   buildHandoverActions,
   decideFinalization,
-  isOutstanding,
   policyDocId,
+  summarizeHandover,
   type HandoverAssetView,
 } from '@morven/policy';
 import { requireMember, toMembership } from './authz.js';
@@ -99,7 +99,6 @@ async function readHandover(tx: Transaction, db: Firestore, orgId: string, hando
   return snap.data() as Handover;
 }
 
-const countOpen = (actions: HandoverAction[]) => actions.filter((a) => a.state !== 'RESOLVED').length;
 
 export async function createHandover(db: Firestore, uid: string, req: In<typeof CreateHandoverRequestSchema>, now: () => string) {
   const r = refs(db);
@@ -125,13 +124,13 @@ export async function createHandover(db: Firestore, uid: string, req: In<typeof 
       participantUids: [...new Set([uid, ...(req.participantUids ?? [])])],
       status: 'UNDER_REVIEW',
       revision: 1,
-      lastEvaluatedAssetRevisions: Object.fromEntries(views.map((v) => [v.assetId, v.projection.evaluatedRevision])),
-      openActionCount: actions.length,
-      allChecksPass: views.every((v) => v.latestCheck?.outcome === 'PASS'),
+      ...summarizeHandover(views, actions),
+      summaryUpdatedAt: at,
       closedVerifiedAt: null,
       transferredWithOpenActionsAt: null,
       finalizationMode: null,
       finalizationIdempotencyKey: null,
+      finalizedByUid: null,
       createdByUid: uid,
       createdAt: at,
       synthetic: (await tx.get(r.org(req.orgId))).get('synthetic') === true,
@@ -166,27 +165,39 @@ export async function assignAction(db: Firestore, uid: string, req: In<typeof As
       action = actions.find((a) => a.actionId === req.actionId);
       if (!action) throw new MorvenError('NOT_FOUND', 'Action not found.');
     } else {
-      const assetId = req.assetId!;
-      if (!h.assetIds.includes(assetId)) throw new MorvenError('INVALID_ARGUMENT', 'Asset is not part of this handover.');
-      action = actions.find((a) => a.assetId === assetId && a.state !== 'RESOLVED');
-      if (!action) {
-        const { views } = await readAssetViews(tx, db, req.orgId, [assetId]);
-        const built = buildHandoverActions(req.handoverId, views)[0];
-        if (!built) throw new MorvenError('INVALID_ARGUMENT', 'This asset has no outstanding work to assign.');
-        action = { ...built, actionId: `${actionIdFor(assetId)}_r${h.revision + 1}` };
-        isNew = true;
-      }
+      action = actions.find((a) => a.assetId === req.assetId && a.state !== 'RESOLVED');
     }
-    if (action.state === 'RESOLVED') throw new MorvenError('INVALID_ARGUMENT', 'Action is already resolved.');
+    const assetId = action?.assetId ?? req.assetId!;
+    if (!h.assetIds.includes(assetId)) throw new MorvenError('INVALID_ARGUMENT', 'Asset is not part of this handover.');
+    if (action?.state === 'RESOLVED') throw new MorvenError('INVALID_ARGUMENT', 'Action is already resolved.');
+    // Always snapshot the asset's *current* check so the owner accepts what is open now.
+    const { views } = await readAssetViews(tx, db, req.orgId, h.assetIds);
+    const current = buildHandoverActions(req.handoverId, views.filter((v) => v.assetId === assetId))[0];
+    if (!current) throw new MorvenError('INVALID_ARGUMENT', 'This asset has no outstanding work to assign.');
+    if (!action) {
+      action = { ...current, actionId: `${actionIdFor(assetId)}_r${h.revision + 1}` };
+      isNew = true;
+    }
     const at = now();
-    const updated: HandoverAction = { ...action, assigneeUid: req.assigneeUid, state: 'ASSIGNED', acknowledgedByUid: null, acknowledgedAt: null };
+    const updated: HandoverAction = {
+      ...action,
+      checkRunId: current.checkRunId,
+      outcomeAtCreation: current.outcomeAtCreation,
+      requirementCodes: current.requirementCodes,
+      severity: current.severity,
+      transferable: current.transferable,
+      assigneeUid: req.assigneeUid,
+      state: 'ASSIGNED',
+      acknowledgedByUid: null,
+      acknowledgedAt: null,
+    };
     const nextActions = isNew ? [...actions, updated] : actions.map((a) => (a.actionId === updated.actionId ? updated : a));
     const nextRevision = h.revision + 1;
     tx.set(r.action(req.orgId, req.handoverId, updated.actionId), updated);
-    tx.update(r.handover(req.orgId, req.handoverId), { revision: nextRevision, openActionCount: countOpen(nextActions) });
+    tx.update(r.handover(req.orgId, req.handoverId), { revision: nextRevision, ...summarizeHandover(views, nextActions), summaryUpdatedAt: at });
     const d = decision('ACTION_ASSIGNED', actor, at, nextRevision, {
-      priorState: { actionId: action.actionId, state: isNew ? null : action.state, assigneeUid: isNew ? null : action.assigneeUid },
-      newState: { actionId: updated.actionId, state: updated.state, assigneeUid: updated.assigneeUid },
+      priorState: { actionId: action.actionId, state: isNew ? null : action.state, assigneeUid: isNew ? null : action.assigneeUid, checkRunId: isNew ? null : action.checkRunId },
+      newState: { actionId: updated.actionId, state: updated.state, assigneeUid: updated.assigneeUid, checkRunId: updated.checkRunId },
     });
     tx.create(r.decision(req.orgId, req.handoverId, d.decisionId), d);
     return { handoverId: req.handoverId, revision: nextRevision, actionId: updated.actionId };
@@ -207,6 +218,13 @@ export async function acknowledgeAction(db: Firestore, uid: string, req: In<type
       throw new MorvenError('INSUFFICIENT_ROLE', 'Only the assigned incoming owner can acknowledge this action.');
     }
     if (action.state !== 'ASSIGNED') throw new MorvenError('INVALID_ARGUMENT', `Action is ${action.state}, not awaiting acknowledgment.`);
+    const assetSnap = await tx.get(r.asset(req.orgId, action.assetId));
+    const projection = toProjection(assetSnap.data());
+    if (projection.revision !== projection.evaluatedRevision || projection.latestCheckRunId !== action.checkRunId) {
+      throw new MorvenError('CONCURRENT_UPDATE', 'The asset check changed since this action was assigned. Re-assign it to review the current blockers.', {
+        latestCheckRunId: projection.latestCheckRunId,
+      });
+    }
     const at = now();
     const nextRevision = h.revision + 1;
     // Accepting responsibility never verifies equipment (FR-053): only the action changes.
@@ -235,7 +253,7 @@ export async function finalizeHandover(db: Firestore, uid: string, req: In<typeo
     const h = await readHandover(tx, db, req.orgId, req.handoverId);
     if (h.status === 'FINALIZED' || h.status === 'ACKNOWLEDGED_WITH_OPEN_ACTIONS') {
       // Idempotent retry of the same command returns the recorded result.
-      if (h.finalizationIdempotencyKey === req.idempotencyKey && h.finalizationMode === req.mode) {
+      if (h.finalizationIdempotencyKey === req.idempotencyKey && h.finalizationMode === req.mode && h.finalizedByUid === uid) {
         return { handoverId: h.handoverId, revision: h.revision, status: h.status, replayed: true };
       }
       assertOpen(h);
@@ -251,23 +269,23 @@ export async function finalizeHandover(db: Firestore, uid: string, req: In<typeo
     const nextRevision = h.revision + 1;
     const status = req.mode === 'CLOSE_VERIFIED' ? 'FINALIZED' : 'ACKNOWLEDGED_WITH_OPEN_ACTIONS';
     // Actions for assets that are no longer outstanding are resolved; open ones stay owned.
-    const outstanding = new Set(views.filter(isOutstanding).map((v) => v.assetId));
+    const outstanding = new Set(summarizeHandover(views, actions).outstandingAssetIds);
     for (const a of actions) {
       if (a.state !== 'RESOLVED' && !outstanding.has(a.assetId)) {
         tx.update(r.action(req.orgId, req.handoverId, a.actionId), { state: 'RESOLVED' });
       }
     }
-    const openAfter = actions.filter((a) => a.state !== 'RESOLVED' && outstanding.has(a.assetId)).length;
+    const actionsAfter = actions.map((a) => (a.state !== 'RESOLVED' && !outstanding.has(a.assetId) ? { ...a, state: 'RESOLVED' as const } : a));
     tx.update(r.handover(req.orgId, req.handoverId), {
       status,
       revision: nextRevision,
       finalizationMode: req.mode,
       finalizationIdempotencyKey: req.idempotencyKey,
+      finalizedByUid: uid,
       closedVerifiedAt: req.mode === 'CLOSE_VERIFIED' ? at : null,
       transferredWithOpenActionsAt: req.mode === 'TRANSFER_WITH_OPEN_ACTIONS' ? at : null,
-      openActionCount: openAfter,
-      allChecksPass: views.every((v) => v.latestCheck?.outcome === 'PASS'),
-      lastEvaluatedAssetRevisions: Object.fromEntries(views.map((v) => [v.assetId, v.projection.evaluatedRevision])),
+      ...summarizeHandover(views, actionsAfter),
+      summaryUpdatedAt: at,
     });
     const evidenceIds = [...new Set([...checkRuns.values()].flatMap((c) => [c.checkRunId, ...c.sourceEventIds]))].sort();
     const d = decision('HANDOVER_FINALIZED', actor, at, nextRevision, {
@@ -279,4 +297,24 @@ export async function finalizeHandover(db: Firestore, uid: string, req: In<typeo
     tx.create(r.decision(req.orgId, req.handoverId, d.decisionId), d);
     return { handoverId: h.handoverId, revision: nextRevision, status, outstandingAssetIds: verdict.outstandingAssetIds, replayed: false };
   });
+}
+
+/**
+ * Keep derived summaries of open handovers current when an asset's projection changes
+ * (review finding 6). Summary fields only; the decision revision is not bumped.
+ */
+export async function refreshHandoverSummaries(db: Firestore, orgId: string, assetId: string, now: () => string) {
+  const r = refs(db);
+  const open = await r.handovers(orgId).where('assetIds', 'array-contains', assetId).where('status', '==', 'UNDER_REVIEW').get();
+  for (const doc of open.docs) {
+    await db.runTransaction(async (tx) => {
+      const h = await tx.get(doc.ref);
+      if (!h.exists || h.get('status') !== 'UNDER_REVIEW') return;
+      const { views } = await readAssetViews(tx, db, orgId, h.get('assetIds') as string[]);
+      const actionsSnap = await tx.get(r.actions(orgId, doc.id));
+      const actions = actionsSnap.docs.map((d) => d.data() as HandoverAction);
+      tx.update(doc.ref, { ...summarizeHandover(views, actions), summaryUpdatedAt: now() });
+    });
+  }
+  return open.size;
 }

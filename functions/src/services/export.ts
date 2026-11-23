@@ -27,6 +27,16 @@ export async function exportEvidenceBundle(db: Firestore, uid: string, orgId: st
   ]);
   const roleOf = new Map(membersSnap.docs.map((d) => [d.id, d.get('role') as string]));
   const label = (u: string | null) => redactUid(u, u ? roleOf.get(u) : undefined);
+  // Decision states can carry UIDs under any *Uid / *Uids key; replace them all.
+  const redactState = (state: Record<string, unknown> | undefined): Record<string, unknown> =>
+    Object.fromEntries(
+      Object.entries(state ?? {}).map(([k, v]) => {
+        if (/Uids?$/.test(k)) {
+          return [k, Array.isArray(v) ? v.map((x) => label(typeof x === 'string' ? x : null)) : label(typeof v === 'string' ? v : null)];
+        }
+        return [k, v];
+      }),
+    );
 
   const assets = [];
   for (const assetId of h.assetIds) {
@@ -117,7 +127,7 @@ export async function exportEvidenceBundle(db: Firestore, uid: string, orgId: st
     }),
     decisions: decisionsSnap.docs.map((d) => {
       const x = d.data() as DecisionEvent;
-      return { decisionId: x.decisionId, type: x.type, actor: label(x.actorUid), actorRole: x.actorRole, at: x.at, reason: x.reason, evidenceIds: x.evidenceIds, handoverRevision: x.handoverRevision, newState: x.newState };
+      return { decisionId: x.decisionId, type: x.type, actor: label(x.actorUid), actorRole: x.actorRole, at: x.at, reason: x.reason, evidenceIds: x.evidenceIds, handoverRevision: x.handoverRevision, priorState: redactState(x.priorState), newState: redactState(x.newState) };
     }),
     assets,
   };

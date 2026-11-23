@@ -1,12 +1,12 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import type { CheckRunSnapshot, EvidenceEvent } from '@morven/domain';
+import { LIMITS, type CheckRunSnapshot, type EvidenceEvent } from '@morven/domain';
+import { logger } from 'firebase-functions/v2';
 import { checkRunIdFor, evaluateAsset, policyDocId, projectAssetState } from '@morven/policy';
 import { toAssetIdentity, toPolicy, toProjection } from './convert.js';
 import { MorvenError } from './errors.js';
+import { refreshHandoverSummaries } from './handovers.js';
 import { refs } from './paths.js';
 
-/** Bounded per-asset history for the MVP (TRD §11.4: full recompute is acceptable). */
-const MAX_EVENTS_PER_ASSET = 2000;
 const MAX_ATTEMPTS = 5;
 
 export type ReevaluationResult = { checkRunId: string; revision: number; created: boolean } | { skipped: 'NO_ASSET' | 'NO_POLICY' };
@@ -27,10 +27,19 @@ export async function reevaluateAsset(db: Firestore, orgId: string, assetId: str
     const policy = toPolicy((await r.policyVersion(orgId, policyDocId(asset.policyId, asset.policyVersion)).get()).data());
     if (!policy) return { skipped: 'NO_POLICY' };
 
-    const eventsSnap = await r.events(orgId).where('assetId', '==', assetId).limit(MAX_EVENTS_PER_ASSET).get();
+    // Bounded full history (TRD §11.4). Fetch one extra so truncation is detectable,
+    // and fail closed rather than evaluate a partial ledger (review finding 4).
+    const eventsSnap = await r.events(orgId).where('assetId', '==', assetId).limit(LIMITS.maxEventsPerAsset + 1).get();
+    const historyTruncated = eventsSnap.size > LIMITS.maxEventsPerAsset;
+    if (historyTruncated) logger.error('event history limit exceeded; evaluation fails closed', { orgId, assetId, revision });
     const events = eventsSnap.docs.map((d) => d.data() as EvidenceEvent).filter((e) => e.assetRevision <= revision);
+    // Corrections confirmed by an authorized CONFIRM_CORRECTION review (FR-051).
+    const confirmations = await r.reviews(orgId, assetId).where('kind', '==', 'CONFIRM_CORRECTION').get();
+    const confirmedCorrectionIds = confirmations.docs
+      .filter((d) => ((d.get('assetRevision') as number | undefined) ?? Number.POSITIVE_INFINITY) <= revision)
+      .flatMap((d) => d.get('eventIds') as string[]);
     const computedAt = now();
-    const evaluation = evaluateAsset({ orgId, asset, canonicalEvents: events, policy, evaluatedAt: computedAt });
+    const evaluation = evaluateAsset({ orgId, asset, canonicalEvents: events, policy, evaluatedAt: computedAt, confirmedCorrectionIds, historyTruncated });
     const checkRunId = checkRunIdFor(revision, policy.policyId, policy.policyVersion);
 
     const outcome = await db.runTransaction(async (tx) => {
@@ -52,7 +61,10 @@ export async function reevaluateAsset(db: Firestore, orgId: string, assetId: str
         tx.create(runRef, snapshot);
         created = true;
       }
-      const stored = (existing.exists ? existing.data() : evaluation) as Pick<CheckRunSnapshot, 'outcome' | 'severity' | 'results'>;
+      const stored = (existing.exists ? existing.data() : evaluation) as Pick<
+        CheckRunSnapshot,
+        'outcome' | 'severity' | 'results' | 'restorationClaimEventId' | 'explanationCode'
+      >;
       const prior = toProjection(fresh.data());
       const { currentState, unresolvedBlockerCount } = projectAssetState(stored, revision, prior.humanVerification);
       tx.update(r.asset(orgId, assetId), {
@@ -66,7 +78,10 @@ export async function reevaluateAsset(db: Firestore, orgId: string, assetId: str
       });
       return { created };
     });
-    if (outcome !== 'STALE') return { checkRunId, revision, created: outcome.created };
+    if (outcome !== 'STALE') {
+      await refreshHandoverSummaries(db, orgId, assetId, now);
+      return { checkRunId, revision, created: outcome.created };
+    }
   }
   throw new MorvenError('CONCURRENT_UPDATE', `asset ${assetId} kept changing during evaluation`);
 }

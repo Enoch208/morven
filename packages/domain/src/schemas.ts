@@ -25,6 +25,10 @@ export const LIMITS = {
   handoverAssetsMax: 50,
   /** Observed times further than this beyond server receipt are untrusted (clock skew). */
   futureSkewMinutes: 5,
+  /** Staged submissions per member per UTC day (TRD §13.5, §14.2 replay/abuse). */
+  stagedEventsPerMemberPerDay: 500,
+  /** Bounded per-asset history the projector evaluates; beyond this it fails closed. */
+  maxEventsPerAsset: 2000,
 } as const;
 
 /** Stable, collision-resistant client IDs (ULID/UUID-like). No path separators. */
