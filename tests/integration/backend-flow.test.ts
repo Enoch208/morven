@@ -120,8 +120,9 @@ describe('canonical FACP-02 scenario', () => {
     expect(events.size).toBe(1);
     expect((await asset('FACP-02')).revision).toBe(1);
     await reevaluateAsset(db, ORG, 'FACP-02', now);
+    // Seeding evaluated revision 0; the claim created revision 1. Replay must not add another.
     const runs = await db.collection(`orgs/${ORG}/assets/FACP-02/checkRuns`).get();
-    expect(runs.size).toBe(1);
+    expect(runs.docs.map((d) => d.get('evaluatedAgainstAssetRevision')).sort()).toEqual([0, 1]);
   });
 
   it('D-04: a conflicting inspection produces a source-linked FAIL/BLOCKER', async () => {
