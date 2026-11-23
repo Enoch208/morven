@@ -53,11 +53,12 @@
   },
   "mismatches": [],
   "evaluatedAt": "2026-11-28T12:00:00+01:00",
-  "measuredAt": "2026-11-23T21:52:04.184Z",
+  "measuredAt": "2026-11-23T21:58:33.839Z",
   "limitations": [
     "No real-world facility validation; all 50 cases are synthetic and fictional.",
     "Measures the deterministic rule engine on labeled canonical events only; AI extraction (ON_DEVICE / IN_CLOUD) is not measured in this run.",
     "Labels were authored by the MORVEN team from the demo policy text; 50 cases do not statistically validate real-world safety performance.",
-    "Demo policies are illustrative and are not authoritative safety codes or inspection standards."
+    "Demo policies are illustrative and are not authoritative safety codes or inspection standards.",
+    "normalCases counts every case labeled PASS (consistent cases plus stale-but-valid ones), not only the CONSISTENT category."
   ]
 }

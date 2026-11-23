@@ -93,6 +93,7 @@ export function runRulesBenchmark(cases: readonly BenchmarkCase[], env: { hardwa
       'Measures the deterministic rule engine on labeled canonical events only; AI extraction (ON_DEVICE / IN_CLOUD) is not measured in this run.',
       'Labels were authored by the MORVEN team from the demo policy text; 50 cases do not statistically validate real-world safety performance.',
       'Demo policies are illustrative and are not authoritative safety codes or inspection standards.',
+      'normalCases counts every case labeled PASS (consistent cases plus stale-but-valid ones), not only the CONSISTENT category.',
     ],
   };
 }
