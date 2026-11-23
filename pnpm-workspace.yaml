@@ -1,0 +1,9 @@
+packages:
+  - packages/*
+  - functions
+
+allowBuilds:
+  esbuild: true
+  protobufjs: true
+  re2: true
+  '@firebase/util': true
