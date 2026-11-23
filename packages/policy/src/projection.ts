@@ -14,7 +14,7 @@ export const checkRunIdFor = (assetRevision: number, policyId: string, policyVer
  * changes the revision and therefore reopens the documentary state.
  */
 export function projectAssetState(
-  evaluation: Pick<AssetEvaluation, 'outcome' | 'results'>,
+  evaluation: Pick<AssetEvaluation, 'outcome' | 'results' | 'restorationClaimEventId' | 'explanationCode'>,
   evaluatedRevision: number,
   humanVerification: HumanVerificationRef | null,
 ): { currentState: AssetState; unresolvedBlockerCount: number } {
@@ -27,7 +27,12 @@ export function projectAssetState(
       currentState = 'NEEDS_REVIEW';
       break;
     case 'UNKNOWN':
-      currentState = 'CLAIMED_RESTORED';
+      // A pending restoration claim is CLAIMED_RESTORED; unknowns without a claim
+      // (untimed negative evidence, truncated history) need review.
+      currentState =
+        evaluation.restorationClaimEventId !== null || evaluation.explanationCode === 'CLAIM_TIME_UNCERTAIN'
+          ? 'CLAIMED_RESTORED'
+          : 'NEEDS_REVIEW';
       break;
     case 'PASS':
       currentState =

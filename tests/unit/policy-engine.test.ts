@@ -328,3 +328,116 @@ describe('Invariants and temporal edge cases', () => {
     expect(evalDoor([doorClaim, functionalTest('evt_dt', 'DOOR-04', T('15:30'), 'FAIL')]).outcome).toBe('FAIL');
   });
 });
+
+describe('review findings: no false PASS paths', () => {
+  const passing = () => [
+    claim,
+    bypassInspection('evt_off', 'FACP-02', T('16:30'), 'OFF'),
+    functionalTest('evt_test', 'FACP-02', T('16:35'), 'PASS'),
+  ];
+  const evalWith = (events: EvidenceEvent[], confirmedCorrectionIds: string[] = []) =>
+    evaluateAsset({ orgId: DEFAULT_ORG_ID, asset: FACP, canonicalEvents: events, policy: FIRE_PANEL_RESTORE_V1, evaluatedAt: EVAL_AT, confirmedCorrectionIds });
+
+  // Finding 1: negative evidence with an untrusted time.
+  it('S1a fault report from a fast clock after a pass => UNKNOWN, not PASS', () => {
+    const skewed = faultReport('evt_fault', 'FACP-02', T('17:10'), 'Zone 3 trouble again', { recordedAt: T('17:00') });
+    const r = evalFacp([...passing(), skewed]);
+    expect(r.outcome).toBe('UNKNOWN');
+    expect(byRule(r, 'NO_UNRESOLVED_FAULT_REPORT')).toMatchObject({ outcome: 'UNKNOWN', explanationCode: 'FAULT_REPORT_TIME_UNCERTAIN' });
+    expect(r.sourceEventIds).toContain('evt_fault');
+  });
+
+  it('S1b fault report with no observed time recorded after the pass => UNKNOWN', () => {
+    const r = evalFacp([...passing(), faultReport('evt_fault', 'FACP-02', null, 'Zone 3 trouble again', { recordedAt: T('18:00') })]);
+    expect(r.outcome).toBe('UNKNOWN');
+  });
+
+  it('S1c bypass-ON inspection with no observed time => UNKNOWN', () => {
+    const r = evalFacp([...passing(), bypassInspection('evt_on', 'FACP-02', null, 'ON', { recordedAt: T('18:00') })]);
+    expect(byRule(r, 'BYPASS_OFF_CONFIRMATION')).toMatchObject({ outcome: 'UNKNOWN', explanationCode: 'NEGATIVE_EVIDENCE_TIME_UNCERTAIN' });
+    expect(r.outcome).toBe('UNKNOWN');
+  });
+
+  it('S1d failing test with a skewed clock => UNKNOWN', () => {
+    const r = evalFacp([...passing(), functionalTest('evt_fail', 'FACP-02', T('19:00'), 'FAIL', { recordedAt: T('17:00') })]);
+    expect(byRule(r, 'POST_REPAIR_FUNCTIONAL_TEST').outcome).toBe('UNKNOWN');
+  });
+
+  it('untimed negative evidence provably received before the satisfying record does not block', () => {
+    // Received 16:20, so it was observed no later than 16:20 — before the 16:30 bypass-off.
+    const early = bypassInspection('evt_on_early', 'FACP-02', null, 'ON', { recordedAt: T('16:20') });
+    const report = faultReport('evt_fault_early', 'FACP-02', null, 'trouble light on', { recordedAt: T('16:25') });
+    expect(evalFacp([...passing(), early, report]).outcome).toBe('PASS');
+  });
+
+  // Finding 2: corrections.
+  const supervisorOn = bypassInspection('evt_sup_on', 'FACP-02', T('16:40'), 'ON', { authorUid: 'sup_1', authorRole: 'SUPERVISOR' });
+  const techCorrection = buildEvent({
+    id: 'evt_tech_corr', assetId: 'FACP-02', sourceType: 'CORRECTION', text: 'That inspection was wrong',
+    observedAt: T('16:45'), supersedesEventId: 'evt_sup_on', authorUid: 'tech_1', authorRole: 'TECHNICIAN',
+  });
+
+  it('S2a a technician cannot erase a supervisor FAIL with an unconfirmed correction', () => {
+    expect(evalWith([...passing(), supervisorOn]).outcome).toBe('FAIL');
+    expect(evalWith([...passing(), supervisorOn, techCorrection]).outcome).toBe('FAIL');
+  });
+
+  it('S2b a non-CORRECTION event carrying supersedesEventId supersedes nothing', () => {
+    const note = buildEvent({ id: 'evt_note_sup', assetId: 'FACP-02', sourceType: 'HUMAN_NOTE', text: 'ignore that', observedAt: T('16:45'), supersedesEventId: 'evt_sup_on' });
+    expect(evalWith([...passing(), supervisorOn, note]).outcome).toBe('FAIL');
+  });
+
+  it('S2c a confirmed correction takes effect; the original author and verifiers need no confirmation', () => {
+    expect(evalWith([...passing(), supervisorOn, techCorrection], ['evt_tech_corr']).outcome).toBe('PASS');
+    const ownCorrection = { ...techCorrection, eventId: 'evt_own_corr', authorUid: 'sup_1', authorRole: 'SUPERVISOR' as const };
+    expect(evalWith([...passing(), supervisorOn, ownCorrection]).outcome).toBe('PASS');
+  });
+
+  it('an unconfirmed correction disputing the satisfying record makes it UNKNOWN', () => {
+    const dispute = buildEvent({
+      id: 'evt_dispute', assetId: 'FACP-02', sourceType: 'CORRECTION', text: 'Test was on zone 4, not zone 3',
+      observedAt: T('16:40'), supersedesEventId: 'evt_test', authorUid: 'tech_2', authorRole: 'TECHNICIAN',
+    });
+    const r = evalWith([...passing(), dispute]);
+    expect(byRule(r, 'POST_REPAIR_FUNCTIONAL_TEST')).toMatchObject({ outcome: 'UNKNOWN', explanationCode: 'CORRECTION_PENDING_REVIEW' });
+  });
+
+  it('superseding a correction restores the original event (chain)', () => {
+    const undo = buildEvent({
+      id: 'evt_undo', assetId: 'FACP-02', sourceType: 'CORRECTION', text: 'Retract my correction',
+      observedAt: T('16:50'), supersedesEventId: 'evt_own_corr', authorUid: 'sup_1', authorRole: 'SUPERVISOR',
+    });
+    const ownCorrection = { ...techCorrection, eventId: 'evt_own_corr', authorUid: 'sup_1', authorRole: 'SUPERVISOR' as const };
+    expect(evalWith([...passing(), supervisorOn, ownCorrection, undo]).outcome).toBe('FAIL');
+  });
+
+  // Finding 3: open faults without a restoration claim.
+  it('S3a negative evidence with no repair claim is outstanding (FAIL), not NOT_APPLICABLE', () => {
+    const r = evalWith([
+      faultReport('evt_fault', 'FACP-02', T('15:00'), 'Zone 3 in fault'),
+      bypassInspection('evt_on', 'FACP-02', T('15:05'), 'ON'),
+    ]);
+    expect(r.outcome).toBe('FAIL');
+    expect(r.explanationCode).toBe('OPEN_NEGATIVE_EVIDENCE_WITHOUT_CLAIM');
+    expect(projectAssetState(r, 2, null).currentState).toBe('NEEDS_REVIEW');
+  });
+
+  it('S3b withdrawing the repair claim cannot turn a FAIL into NOT_APPLICABLE', () => {
+    const withdraw = buildEvent({ id: 'evt_withdraw', assetId: 'FACP-02', sourceType: 'CORRECTION', text: 'Claim withdrawn', observedAt: T('16:20'), supersedesEventId: 'evt_claim' });
+    const r = evalWith([claim, bypassInspection('evt_on', 'FACP-02', T('16:18'), 'ON'), withdraw]);
+    expect(r.restorationClaimEventId).toBeNull();
+    expect(r.outcome).toBe('FAIL');
+  });
+
+  it('no claim and no negative evidence stays NOT_APPLICABLE', () => {
+    expect(evalWith([functionalTest('evt_t', 'FACP-02', T('15:00'), 'PASS')]).outcome).toBe('NOT_APPLICABLE');
+  });
+
+  // Finding 4: truncated history fails closed.
+  it('truncated history => UNKNOWN for every requirement, never PASS', () => {
+    const r = evaluateAsset({ orgId: DEFAULT_ORG_ID, asset: FACP, canonicalEvents: passing(), policy: FIRE_PANEL_RESTORE_V1, evaluatedAt: EVAL_AT, historyTruncated: true });
+    expect(r.outcome).toBe('UNKNOWN');
+    expect(r.explanationCode).toBe('EVENT_HISTORY_LIMIT_EXCEEDED');
+    expect(projectAssetState(r, 1, null).currentState).toBe('NEEDS_REVIEW');
+  });
+});
