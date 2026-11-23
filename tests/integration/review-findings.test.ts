@@ -88,6 +88,8 @@ beforeAll(async () => {
       { uid: LEAD, role: 'SHIFT_LEAD', displayName: 'Lead', synthetic: true },
       { uid: SUP, role: 'SUPERVISOR', displayName: 'Sup', synthetic: true },
       { uid: SUP2, role: 'SUPERVISOR', displayName: 'Sup 2', synthetic: true },
+      // Author of the seeded claims; needed to withdraw its own claim in finding 3.
+      { uid: 'synthetic_technician', role: 'TECHNICIAN', displayName: 'Synthetic Technician', synthetic: true },
     ],
   }, now);
 });
