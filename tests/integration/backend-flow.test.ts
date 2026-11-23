@@ -222,7 +222,9 @@ describe('canonical FACP-02 scenario', () => {
     const bundle = await exportEvidenceBundle(db, SUP, ORG, handoverId, now);
     expect(bundle.labels.synthetic).toBe('Synthetic demo data');
     expect(bundle.handover.statusLabel).toMatch(/NOT verified/);
-    expect(JSON.stringify(bundle)).not.toContain(TECH);
+    // Review finding 7: no raw UID anywhere, including decision states (LEAD is the assignee).
+    const json = JSON.stringify(bundle);
+    for (const uid of [TECH, LEAD, SUP]) expect(json).not.toContain(uid);
   });
 });
 
