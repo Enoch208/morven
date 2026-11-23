@@ -2,7 +2,7 @@
 // Workspace packages (@morven/*) and zod are inlined, so Cloud Build never sees
 // `workspace:` dependencies. firebase-admin / firebase-functions stay external.
 import { build } from 'esbuild';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 
 const here = new URL('.', import.meta.url);
 const out = new URL('./deploy/', here);
@@ -37,3 +37,8 @@ await writeFile(
     2,
   ) + '\n',
 );
+
+// Let the Functions emulator find the SDK (it looks in <source>/node_modules/.bin).
+// `firebase deploy` ignores node_modules by default, so this link is never uploaded;
+// Cloud Build installs the dependencies listed above instead.
+await symlink('../node_modules', new URL('./node_modules', out), 'dir');

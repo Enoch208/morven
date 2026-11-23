@@ -13,6 +13,14 @@
       "runtime": "nodejs22",
       "predeploy": [
         "pnpm build"
+      ],
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local",
+        "*.map"
       ]
     }
   ],

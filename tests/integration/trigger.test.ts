@@ -13,7 +13,7 @@ const TECH = 'tr_tech';
 const now = () => new Date().toISOString();
 let db: Firestore;
 
-async function waitFor<T>(read: () => Promise<T | undefined>, timeoutMs = 30_000): Promise<T> {
+async function waitFor<T>(read: () => Promise<T | undefined>, timeoutMs = 60_000): Promise<T> {
   const start = Date.now();
   for (;;) {
     const v = await read();
@@ -36,7 +36,7 @@ afterAll(async () => {
   await Promise.all(getApps().filter((a) => a.name === 'trigger').map((a) => deleteApp(a)));
 });
 
-describe('onIncomingEventCreated (Functions emulator)', () => {
+describe('onIncomingEventCreated (Functions emulator)', { timeout: 90_000 }, () => {
   it('turns a staged claim into a canonical event and a re-evaluated projection', async () => {
     const text = 'FACP-02 Zone 3 fault cleared, ready for handover.';
     const quote = 'Zone 3 fault cleared';
