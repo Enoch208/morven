@@ -16,7 +16,9 @@
     "eval:rules": "tsx packages/eval/src/cli.ts",
     "build": "pnpm --filter @morven/functions build",
     "check": "pnpm typecheck && pnpm test:unit && pnpm eval:rules",
-    "eval:export-cases": "tsx packages/eval/src/cli.ts --export-cases"
+    "eval:export-cases": "tsx packages/eval/src/cli.ts --export-cases",
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "emulators": "pnpm build && firebase emulators:start --project demo-morven"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "5.0.2",
