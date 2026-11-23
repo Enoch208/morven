@@ -15,7 +15,8 @@
     "test:integration": "firebase emulators:exec --only firestore,storage --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/integration\"",
     "eval:rules": "tsx packages/eval/src/cli.ts",
     "build": "pnpm --filter @morven/functions build",
-    "check": "pnpm typecheck && pnpm test:unit && pnpm eval:rules"
+    "check": "pnpm typecheck && pnpm test:unit && pnpm eval:rules",
+    "eval:export-cases": "tsx packages/eval/src/cli.ts --export-cases"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "5.0.2",
