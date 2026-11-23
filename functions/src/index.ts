@@ -12,11 +12,15 @@ import {
   SwitchDemoRoleRequestSchema,
 } from '@morven/domain';
 import { command } from './services/callable.js';
-import { db, nowIso } from './services/firebase.js';
+import { db, ensureApp, nowIso } from './services/firebase.js';
 import * as handovers from './services/handovers.js';
 import * as assets from './services/assets.js';
 import * as demo from './services/demo.js';
 import { exportEvidenceBundle as buildExport } from './services/export.js';
+
+// Create the default Admin app at module load, before any trigger decodes an event
+// (otherwise the SDK's own named app is created first and getFirestore() has no default).
+ensureApp();
 
 // Cost guardrails (TRD §18.2): bounded instances for the hackathon deployment.
 setGlobalOptions({ region: process.env.MORVEN_FUNCTIONS_REGION ?? 'us-central1', maxInstances: 10 });

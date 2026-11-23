@@ -4,8 +4,13 @@ import { getStorage } from 'firebase-admin/storage';
 
 let firestore: Firestore | null = null;
 
-function ensureApp() {
-  if (getApps().length === 0) initializeApp();
+/**
+ * Initialize the *default* Admin app. Check by name, not by count: firebase-functions
+ * creates its own named app ("__FIREBASE_FUNCTIONS_SDK__") when it decodes a Firestore
+ * event before any default app exists, so `getApps().length` can be 1 with no default.
+ */
+export function ensureApp() {
+  if (!getApps().some((a) => a.name === '[DEFAULT]')) initializeApp();
 }
 
 export function db(): Firestore {
