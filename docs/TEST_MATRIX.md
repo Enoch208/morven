@@ -53,6 +53,24 @@ deterministic `recordHash`, client-asserted inference source cannot verify.
 `tests/benchmark/benchmark.test.ts` guards label freezing, category split, zero false passes
 and zero invalid citations. AI extraction metrics are not measured by this runner.
 
+## Backend review regressions
+
+| Finding | Unit | Benchmark | Emulator |
+|---|---|---|---|
+| 1 Untimed negative evidence | `policy-engine.test.ts` S1a–d | A07 | `review-findings.test.ts` |
+| 2 Unreviewed supersession | S2a–c, chain, dispute | C12 | correction + CONFIRM_CORRECTION |
+| 3 Open fault without claim | S3a–b | C04 | claim withdrawal + handover |
+| 4 History truncation | truncation test | — | (limit not reached in tests) |
+| 5 Stale acknowledgment | `handover.test.ts` | — | transfer + acknowledge rejection |
+| 6 Stale handover summary | — | — | summary refresh |
+| 7 UID leak in export | — | — | `backend-flow.test.ts` export |
+| 8 Seed-ID collision | — | — | collision test |
+| 9 Upload binding | `ingest-core.test.ts` | — | — |
+| 10 Demo repair | — | — | missing member doc |
+| 11 Finalize replay by another caller | — | — | second supervisor |
+| Duplicate / reordered delivery, racing projectors | — | — | `review-findings.test.ts` |
+| Real trigger path | — | — | `trigger.test.ts` (Functions emulator) |
+
 ## Not yet covered by backend tests
 
 - E2E browser flow, offline outbox and privacy/network tests (frontend workstream).

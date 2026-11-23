@@ -57,7 +57,8 @@ All paths are tenant-scoped; clients can only read their org and create staging 
 | `orgs/{orgId}/incomingEvents/{clientEventId}` | **client create only** | `IncomingEventV1` envelope; immutable after create |
 | `orgs/{orgId}/processing/{clientEventId}` | server | `PROCESSING` / `PROCESSED` / `REJECTED` + `reasonCode`. Only `PROCESSED` means accepted |
 | `orgs/{orgId}/events/evt_{clientEventId}` | server | Append-only canonical ledger with `recordHash` |
-| `orgs/{orgId}/handovers/{id}` (+ `actions`, `decisions`) | server | Revisioned; every change writes an immutable decision |
+| `orgs/{orgId}/handovers/{id}` (+ `actions`, `decisions`) | server | Revisioned; every change writes an immutable decision. Derived summary (`allChecksPass`, `outstandingAssetIds`, `staleActionIds`, `openActionCount`, `lastEvaluatedAssetRevisions`) is refreshed whenever an included asset is re-evaluated |
+| `orgs/{orgId}/usage/{uid}_{day}` | server | Per-member daily staging counter (not client-readable) |
 | `orgs/{orgId}/demoSessions/{sessionId}` | server | Owner-only read |
 
 Storage: `orgs/{orgId}/evidence/{clientEventId}/{imageId}.{jpg|png}`, ≤ 5 MB, create-only,
@@ -74,14 +75,18 @@ server receipt (UTC). The engine never substitutes `recordedAt` for an unknown `
    `IncomingEventV1` (see `packages/domain/src/schemas.ts`). Retries reuse the same ID.
 3. Watch `orgs/{orgId}/processing/{clientEventId}`. Show `PROCESSED` only when that doc says so.
 4. Rejection reasons: `NO_MEMBERSHIP`, `BAD_SCHEMA`, `INVALID_ASSET`, `INVALID_EVIDENCE_PATH`,
-   `MISSING_ATTACHMENT`, `BAD_CLAIM_SPAN`, `TOO_LARGE`, `POLICY_REJECTED`.
+   `MISSING_ATTACHMENT`, `BAD_CLAIM_SPAN`, `TOO_LARGE`, `POLICY_REJECTED`, `RATE_LIMITED`
+   (500 staged submissions per member per UTC day).
+5. A `clientEventId` must be collision-resistant (ULID/UUID). Replays are matched by payload
+   hash; a different payload under an existing ID is rejected (`POLICY_REJECTED`).
 
 Candidate claims must quote `originalText.slice(start, end)` exactly and name the selected asset.
 Only `humanConfirmed: true` claims influence checks. Use `inferenceSource: 'HUMAN_ENTRY'` for
 manual (no-AI) claims so the product works without a model. `structuredFields`
 (`bypassStatus`, `testResult`, `procedureId`, `testedComponent`) are accepted only on
 `INSPECTION_RECORD` / `FUNCTIONAL_TEST` from roles the asset's policy qualifies, and only for
-keys that policy recognises. A `CORRECTION` must set `supersedesEventId` to an event on the same asset.
+keys that policy recognises. Attachments must carry Storage custom metadata `authorUid` equal to the
+event author. Only a `CORRECTION` may set `supersedesEventId`, and it must name an event on the same asset.
 
 ## Callable commands
 
@@ -95,7 +100,7 @@ from server membership, and return typed errors as `HttpsError.details.code`.
 | `acknowledgeAction` | the assigned SHIFT_LEAD/SUPERVISOR | `handoverId, actionId, acceptResponsibility: true, note?, expectedRevision` |
 | `finalizeHandover` | SUPERVISOR | `handoverId, mode: CLOSE_VERIFIED \| TRANSFER_WITH_OPEN_ACTIONS, expectedRevision, idempotencyKey, note?` |
 | `recordVerification` | policy `verifierRoles` (SHIFT_LEAD, SUPERVISOR) | `assetId, expectedCheckRunId, citedEvidenceIds, confirmation: true, note?` |
-| `recordReviewDecision` | SHIFT_LEAD, SUPERVISOR | `assetId, kind, reason, eventIds, checkRunId?, idempotencyKey` |
+| `recordReviewDecision` | SHIFT_LEAD, SUPERVISOR (CONFIRM_CORRECTION: policy verifiers, not the correction's author) | `assetId, kind, reason, eventIds, checkRunId?, idempotencyKey`. `CONFIRM_CORRECTION` takes exactly one CORRECTION event, makes it effective and re-evaluates the asset |
 | `exportEvidenceBundle` | SHIFT_LEAD, SUPERVISOR | `handoverId` → redacted, labeled JSON |
 | `startDemoSession` | any signed-in user (incl. anonymous) | `role, scenario: BASELINE \| FACP02_DISCREPANCY` → own isolated `demo_ds_*` org |
 | `switchDemoRole` | demo session owner | `orgId, role` |
@@ -104,13 +109,19 @@ from server membership, and return typed errors as `HttpsError.details.code`.
 Error codes: `INSUFFICIENT_ROLE`, `CONCURRENT_UPDATE` (returns `currentRevision`),
 `REQUIRED_EVIDENCE_MISSING`, `UNASSIGNED_OPEN_ACTION`, `NON_TRANSFERABLE_BLOCKER`,
 `ALREADY_FINALIZED`, `BAD_SOURCE_REFERENCE`, `NOT_FOUND`, `INVALID_ARGUMENT`,
-`EXPIRED_SESSION`, `NOT_DEMO_SESSION`.
+`EXPIRED_SESSION`, `NOT_DEMO_SESSION`, `RATE_LIMITED` (demo quotas).
+
+`assignAction` always snapshots the asset's *current* check run onto the action.
+`acknowledgeAction` rejects with `CONCURRENT_UPDATE` if that check has changed since assignment,
+and `TRANSFER_WITH_OPEN_ACTIONS` requires every outstanding asset's acknowledged action to match
+its current check run, so new blockers always need a fresh acknowledgment. A finalize replay
+returns `replayed: true` only to the supervisor who finalized.
 
 ## Handover Check semantics
 
-Pure, deterministic (`packages/policy/src/engine.ts`): same events + policy version → same
-result. Precedence `FAIL` > `UNKNOWN` > `PASS`; `NOT_APPLICABLE` only when there is no accepted
-restoration claim or the policy does not cover the asset type.
+Pure, deterministic (`packages/policy/src/engine.ts`): same events + policy version + confirmed
+corrections → same result. Precedence `FAIL` > `UNKNOWN` > `PASS`. Guiding rule: negative
+evidence that cannot be proven to precede what would satisfy a requirement makes it `UNKNOWN`.
 
 - **Anchor:** the latest human-confirmed, source-exact restoration claim. If any claim's time is
   uncertain, every requirement is `UNKNOWN` (`CLAIM_TIME_UNCERTAIN`).
@@ -118,14 +129,27 @@ restoration claim or the policy does not cover the asset type.
   role + trusted `observedAt` strictly after the anchor and within `maxAgeHours` of it. The latest
   qualifying value decides: required value → `PASS`; failing value → `FAIL`; anything else → `UNKNOWN`.
 - **Trusted time:** `observedAtAuthority != UNKNOWN`, present, and not more than 5 minutes after
-  server receipt.
+  server receipt. Server receipt (`recordedAt`) is used only as an *upper bound* on when something
+  was observed — never as a substitute observation time.
+- **Untimed negative evidence:** a failing record (bypass ON, test FAIL) or a confirmed fault report
+  with an untrusted time makes the requirement `UNKNOWN` unless it was received before the
+  satisfying record was observed (or before the claim).
 - **Contemporaneous conflict:** passing and failing values from *different authors* within
   `contemporaneousWindowMinutes` → `FAIL` citing both.
-- **Corrections** supersede (never delete) the referenced event.
+- **Corrections** supersede (never delete) their target only when written by the target's author,
+  by a policy verifier role, or confirmed by a `CONFIRM_CORRECTION` review. Otherwise the target
+  stays in force, and a satisfying record under dispute becomes `UNKNOWN`
+  (`CORRECTION_PENDING_REVIEW`). Superseding a correction restores its target.
+- **No restoration claim:** `NOT_APPLICABLE` only if there is no active negative evidence. A known
+  failing record or unresolved fault report makes the asset `FAIL`/`UNKNOWN`
+  (`OPEN_NEGATIVE_EVIDENCE_WITHOUT_CLAIM`), so it is outstanding at handover.
+- **History limit:** if an asset has more than 2000 events the projector cannot load the complete
+  ledger and the evaluation fails closed (`UNKNOWN`, `EVENT_HISTORY_LIMIT_EXCEEDED`) and logs an error.
 - **`NO_UNRESOLVED_FAULT_REPORT`:** a confirmed fault/failed-test claim observed after the anchor
   fails unless every evidence requirement is satisfied by evidence observed after the report.
 
-Projection: `FAIL` → `NEEDS_REVIEW`; `UNKNOWN` → `CLAIMED_RESTORED`; `PASS` →
+Projection: `FAIL` → `NEEDS_REVIEW`; `UNKNOWN` → `CLAIMED_RESTORED` when a claim is pending,
+otherwise `NEEDS_REVIEW`; `PASS` →
 `ELIGIBLE_FOR_HUMAN_VERIFICATION`, or `RECORDED_VERIFIED` when a verification references the
 current revision; `NOT_APPLICABLE` → `UNVERIFIED`. Any new event bumps the revision and reopens it.
 
@@ -138,9 +162,12 @@ Where the documents were illustrative or silent, these choices were made (each i
 2. **AI never acts alone:** unconfirmed model claims are stored but ignored by the engine;
    claims only *raise* requirements, structured human records are the only way to satisfy them.
 3. **Fault reports** became an explicit `NO_UNRESOLVED_FAULT_REPORT` requirement in each demo
-   policy (TRD §10.3 step 5). Fault reports with uncertain time are cited as context, not failures.
+   policy (TRD §10.3 step 5). Reports with an untrusted time make it `UNKNOWN` unless provably
+   older than the satisfying evidence (changed after the backend review).
 4. Contemporaneous conflicts require different authors, so a technician correcting their own
-   entry minutes later is "latest wins", not a conflict.
+   entry minutes later is "latest wins", not a conflict. Open question for product: whether a
+   later record from one party of a disagreement should count as reconciliation (today it does,
+   if outside the window).
 5. **Shift leads may read the member roster**, because they assign incoming owners (TRD's
    reference rule allowed only supervisors/admins).
 6. **Acknowledgment** follows the callable table: only the assigned SHIFT_LEAD/SUPERVISOR. Owners
@@ -151,6 +178,8 @@ Where the documents were illustrative or silent, these choices were made (each i
    verification is not tied to one handover.
 9. **Canonical event ID** is `evt_{clientEventId}` (TRD §11.2 allows the mapping).
 10. Demo tenants force `synthetic: true` on every accepted event regardless of the client flag.
+11. **Quotas:** 500 staged submissions per member per day; demo sessions and resets have daily caps
+    (`MORVEN_DEMO_SESSIONS_PER_DAY`, default 500; `MORVEN_DEMO_RESETS_PER_DAY`, default 20).
 
 ## Not built here
 
