@@ -198,9 +198,11 @@ describe('Storage: private, create-only evidence', () => {
   });
 
   it('evidence objects cannot be overwritten or deleted, and are not readable cross-tenant', async () => {
-    await assertSucceeds(put('tech_a', path, jpeg, 'image/jpeg', { authorUid: 'tech_a' }));
-    await assertFails(put('tech_a', path, jpeg, 'image/jpeg', { authorUid: 'tech_a' }));
-    await assertFails(env.authenticatedContext('tech_a').storage().ref(path).delete());
-    await assertFails(env.authenticatedContext('tech_b').storage().ref(path).getMetadata());
+    // Own path: don't rely on clearStorage() having removed the object from earlier tests.
+    const own = `orgs/${A}/evidence/client_evt_immutable/img_1.jpg`;
+    await assertSucceeds(put('tech_a', own, jpeg, 'image/jpeg', { authorUid: 'tech_a' }));
+    await assertFails(put('tech_a', own, jpeg, 'image/jpeg', { authorUid: 'tech_a' }));
+    await assertFails(env.authenticatedContext('tech_a').storage().ref(own).delete());
+    await assertFails(env.authenticatedContext('tech_b').storage().ref(own).getMetadata());
   });
 });
