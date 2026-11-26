@@ -1,0 +1,33 @@
+{
+  "name": "morven",
+  "private": true,
+  "description": "MORVEN \u2014 The Operational Truth Engine (backend workspace)",
+  "license": "MIT",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit packages",
+    "test:rules": "firebase emulators:exec --only firestore,storage --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/rules\"",
+    "test:integration": "firebase emulators:exec --only firestore,storage --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/integration/backend-flow tests/integration/review-findings\" && pnpm build && firebase emulators:exec --only functions,firestore,storage --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/integration/trigger\"",
+    "eval:rules": "tsx packages/eval/src/cli.ts",
+    "build": "pnpm --filter @morven/functions build",
+    "check": "pnpm typecheck && pnpm test:unit && pnpm eval:rules",
+    "eval:export-cases": "tsx packages/eval/src/cli.ts --export-cases",
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "emulators": "pnpm build && firebase emulators:start --project demo-morven"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "5.0.2",
+    "@types/node": "22.20.5",
+    "firebase": "12.19.0",
+    "firebase-admin": "14.5.1",
+    "firebase-tools": "15.37.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

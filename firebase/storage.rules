@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// MORVEN Cloud Storage rules (TRD §13.3 plus the "Security TODO before shipping").
+// Evidence objects are private, create-only and immutable. Path shape:
+//   orgs/{orgId}/evidence/{clientEventId}/{imageId}.{jpg|png}
+// Client-supplied MIME and metadata are not proof of content; the ingestion function
+// re-reads server-observed metadata before accepting an event.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function activeMember(orgId) {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/orgs/$(orgId)/members/$(request.auth.uid)) &&
+        firestore.get(/databases/(default)/documents/orgs/$(orgId)/members/$(request.auth.uid)).data.active == true;
+    }
+
+    match /orgs/{orgId}/evidence/{eventId}/{fileName} {
+      allow read: if activeMember(orgId);
+      // `resource == null`: an upload to an existing path must never replace evidence.
+      allow create: if resource == null &&
+        activeMember(orgId) &&
+        eventId.matches('^[A-Za-z0-9_-]{6,80}$') &&
+        fileName.matches('^[A-Za-z0-9_-]{1,80}[.](jpg|png)$') &&
+        request.resource.size > 0 &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        ((fileName.matches('.*[.]jpg$') && request.resource.contentType == 'image/jpeg') ||
+         (fileName.matches('.*[.]png$') && request.resource.contentType == 'image/png')) &&
+        // Bind the object to its uploader so another member cannot pre-claim a path.
+        request.resource.metadata != null &&
+        'authorUid' in request.resource.metadata &&
+        request.resource.metadata.authorUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

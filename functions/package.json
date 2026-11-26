@@ -1,0 +1,21 @@
+{
+  "name": "@morven/functions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@morven/domain": "workspace:*",
+    "@morven/fixtures": "workspace:*",
+    "@morven/policy": "workspace:*",
+    "firebase-admin": "14.5.1",
+    "firebase-functions": "7.4.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

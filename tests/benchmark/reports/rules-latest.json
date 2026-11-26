@@ -1,0 +1,64 @@
+{
+  "runId": "rules_2026-11-23",
+  "datasetVersion": "synthetic-50-v1",
+  "hardware": "Intel(R) Core(TM) i7-10875H CPU @ 2.30GHz · linux 6.18.33.2-microsoft-standard-WSL2 · Node v26.13.1",
+  "browser": null,
+  "sdkVersion": null,
+  "inferenceMode": "RULES_ONLY",
+  "casesAttempted": 50,
+  "parseValid": null,
+  "blockingCases": 34,
+  "blockingTruePositives": 34,
+  "blockingFalseNegatives": 0,
+  "labeledDiscrepancies": 12,
+  "discrepanciesDetectedAsFail": 12,
+  "normalCases": 14,
+  "normalFalsePositives": 0,
+  "ruleFalsePassCount": 0,
+  "outcomeMatches": 50,
+  "requirementMatches": 50,
+  "citationMatches": 50,
+  "citationErrors": 0,
+  "byCategory": {
+    "CONTRADICTORY": {
+      "label": "Contradictory asset status",
+      "cases": 12,
+      "outcomeMatches": 12,
+      "exactMatches": 12
+    },
+    "MISSING_VERIFICATION": {
+      "label": "Missing required test/verification",
+      "cases": 10,
+      "outcomeMatches": 10,
+      "exactMatches": 10
+    },
+    "STALE_OUT_OF_ORDER": {
+      "label": "Stale / out-of-order evidence",
+      "cases": 10,
+      "outcomeMatches": 10,
+      "exactMatches": 10
+    },
+    "CONSISTENT": {
+      "label": "Consistent evidence",
+      "cases": 10,
+      "outcomeMatches": 10,
+      "exactMatches": 10
+    },
+    "AMBIGUOUS": {
+      "label": "Ambiguous / partial observations",
+      "cases": 8,
+      "outcomeMatches": 8,
+      "exactMatches": 8
+    }
+  },
+  "mismatches": [],
+  "evaluatedAt": "2026-11-28T12:00:00+01:00",
+  "measuredAt": "2026-11-23T21:58:33.839Z",
+  "limitations": [
+    "No real-world facility validation; all 50 cases are synthetic and fictional.",
+    "Measures the deterministic rule engine on labeled canonical events only; AI extraction (ON_DEVICE / IN_CLOUD) is not measured in this run.",
+    "Labels were authored by the MORVEN team from the demo policy text; 50 cases do not statistically validate real-world safety performance.",
+    "Demo policies are illustrative and are not authoritative safety codes or inspection standards.",
+    "normalCases counts every case labeled PASS (consistent cases plus stale-but-valid ones), not only the CONSISTENT category."
+  ]
+}
