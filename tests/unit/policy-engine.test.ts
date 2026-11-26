@@ -440,4 +440,23 @@ describe('review findings: no false PASS paths', () => {
     expect(r.explanationCode).toBe('EVENT_HISTORY_LIMIT_EXCEEDED');
     expect(projectAssetState(r, 1, null).currentState).toBe('NEEDS_REVIEW');
   });
+
+  // PR #1 review: failing evidence after the validity window still counts against the claim.
+  const lateOn = () =>
+    bypassInspection('evt_late_on', 'FACP-02', '2026-11-23T17:00:00+01:00', 'ON', { recordedAt: '2026-11-23T17:00:00+01:00' });
+
+  it('failing evidence observed after the validity window => FAIL, not PASS', () => {
+    const r = evalWith([...passing(), lateOn()]);
+    expect(r.outcome).toBe('FAIL');
+    const bypass = byRule(r, 'BYPASS_OFF_CONFIRMATION');
+    expect(bypass.explanationCode).toBe('LATEST_EVIDENCE_VIOLATES_REQUIREMENT');
+    expect(bypass.conflictingEvidenceIds).toEqual(['evt_claim', 'evt_late_on']);
+  });
+
+  it('late failing evidence later contradicted outside the window => UNKNOWN, not PASS', () => {
+    const lateOff = bypassInspection('evt_late_off', 'FACP-02', '2026-11-23T18:00:00+01:00', 'OFF', { recordedAt: '2026-11-23T18:00:00+01:00' });
+    const r = evalWith([...passing(), lateOn(), lateOff]);
+    expect(r.outcome).toBe('UNKNOWN');
+    expect(byRule(r, 'BYPASS_OFF_CONFIRMATION').explanationCode).toBe('EVIDENCE_OUTSIDE_VALIDITY_WINDOW');
+  });
 });

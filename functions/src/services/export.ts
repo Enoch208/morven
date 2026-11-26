@@ -1,25 +1,32 @@
+import { createHmac, randomBytes } from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { CheckRunSnapshot, DecisionEvent, EvidenceEvent, Handover, HandoverAction, VerificationRecord } from '@morven/domain';
 import { SAFETY_BOUNDARY, SYNTHETIC_BANNER } from '@morven/fixtures';
-import { requireMember } from './authz.js';
+import { requireMember, requireSite } from './authz.js';
 import { toProjection } from './convert.js';
 import { MorvenError } from './errors.js';
-import { sha256Hex } from './ingest-core.js';
 import { refs } from './paths.js';
 
-/** Pseudonymous actor label: role + short hash. No raw UIDs in exports. */
-const redactUid = (uid: string | null, role?: string) => (uid ? `${role ?? 'member'}#${sha256Hex(uid).slice(0, 8)}` : null);
+/**
+ * Pseudonymous actor labels: role + keyed hash with a fresh random key per export, so a
+ * label is stable within one bundle but cannot be recomputed from a UID or linked across
+ * exports. No raw UIDs in exports.
+ */
+const uidRedactor = (key: Buffer = randomBytes(32)) => (uid: string | null, role?: string) =>
+  uid ? `${role ?? 'member'}#${createHmac('sha256', key).update(uid).digest('hex').slice(0, 8)}` : null;
 
 /**
  * Scoped, redacted audit bundle for one handover (TRD §8.3 exportEvidenceBundle, FR-054).
  * Every state is labeled; unverified and synthetic data are called out explicitly.
  */
 export async function exportEvidenceBundle(db: Firestore, uid: string, orgId: string, handoverId: string, now: () => string) {
-  await requireMember(db, orgId, uid, ['SHIFT_LEAD', 'SUPERVISOR']);
+  const actor = await requireMember(db, orgId, uid, ['SHIFT_LEAD', 'SUPERVISOR']);
   const r = refs(db);
   const hSnap = await r.handover(orgId, handoverId).get();
   if (!hSnap.exists) throw new MorvenError('NOT_FOUND', 'Handover not found.');
   const h = hSnap.data() as Handover;
+  requireSite(actor, h.siteId);
+  const redactUid = uidRedactor();
   const [actionsSnap, decisionsSnap, membersSnap] = await Promise.all([
     r.actions(orgId, handoverId).get(),
     r.decisions(orgId, handoverId).orderBy('handoverRevision').get(),

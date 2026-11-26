@@ -79,6 +79,11 @@ server receipt (UTC). The engine never substitutes `recordedAt` for an unknown `
    (500 staged submissions per member per UTC day).
 5. A `clientEventId` must be collision-resistant (ULID/UUID). Replays are matched by payload
    hash; a different payload under an existing ID is rejected (`POLICY_REJECTED`).
+6. `REJECTED` is final for that `clientEventId`: the staging doc cannot be updated or re-created.
+   Only write the envelope after every attachment upload has finished. If a submission is
+   rejected for a fixable reason (e.g. `MISSING_ATTACHMENT` after a failed upload), keep the draft,
+   show the user the reason, and resubmit under a **new** `clientEventId`, re-uploading its
+   attachments to the new `evidence/{clientEventId}/` path (the path is bound to the ID).
 
 Candidate claims must quote `originalText.slice(start, end)` exactly and name the selected asset.
 Only `humanConfirmed: true` claims influence checks. Use `inferenceSource: 'HUMAN_ENTRY'` for
@@ -177,7 +182,8 @@ Where the documents were illustrative or silent, these choices were made (each i
 8. **Added collections** `assets/{id}/verifications` and `assets/{id}/reviews`, since asset
    verification is not tied to one handover.
 9. **Canonical event ID** is `evt_{clientEventId}` (TRD §11.2 allows the mapping).
-10. Demo tenants force `synthetic: true` on every accepted event regardless of the client flag.
+10. An accepted event's `synthetic` label comes from the tenant, never the client flag: demo tenants
+    force `synthetic: true`, and real tenants always store `synthetic: false`.
 11. **Quotas:** 500 staged submissions per member per day; demo sessions and resets have daily caps
     (`MORVEN_DEMO_SESSIONS_PER_DAY`, default 500; `MORVEN_DEMO_RESETS_PER_DAY`, default 20).
 

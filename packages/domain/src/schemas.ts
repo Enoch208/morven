@@ -34,6 +34,10 @@ export const LIMITS = {
 /** Stable, collision-resistant client IDs (ULID/UUID-like). No path separators. */
 export const IdSchema = z.string().regex(/^[A-Za-z0-9_-]{6,80}$/, 'invalid id');
 export const AssetIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, 'invalid asset id');
+/** Values used as Firestore path segments: UIDs, canonical event IDs and check-run IDs. */
+export const UidSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/, 'invalid uid');
+export const EventIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/, 'invalid event id');
+export const CheckRunIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,200}$/, 'invalid check run id');
 export const IsoDateTimeSchema = z.string().datetime({ offset: true });
 
 export const SourceSpanSchema = z
@@ -166,7 +170,7 @@ export const CreateHandoverRequestSchema = z
     incomingShiftId: IdSchema,
     windowStart: IsoDateTimeSchema.nullable().optional(),
     windowEnd: IsoDateTimeSchema.nullable().optional(),
-    participantUids: z.array(z.string().min(1).max(128)).max(20).optional(),
+    participantUids: z.array(UidSchema).max(20).optional(),
     idempotencyKey: IdSchema,
   })
   .strict();
@@ -177,7 +181,7 @@ export const AssignActionRequestSchema = z
     handoverId: IdSchema,
     actionId: IdSchema.optional(),
     assetId: AssetIdSchema.optional(),
-    assigneeUid: z.string().min(1).max(128),
+    assigneeUid: UidSchema,
     expectedRevision: z.number().int().positive(),
   })
   .strict()
@@ -198,7 +202,7 @@ export const RecordVerificationRequestSchema = z
   .object({
     ...OrgScoped,
     assetId: AssetIdSchema,
-    expectedCheckRunId: z.string().min(1).max(200),
+    expectedCheckRunId: CheckRunIdSchema,
     citedEvidenceIds: z.array(z.string().min(1).max(100)).min(1).max(20),
     confirmation: z.literal(true),
     note: z.string().max(LIMITS.noteMax).optional(),
@@ -222,8 +226,8 @@ export const RecordReviewDecisionRequestSchema = z
     assetId: AssetIdSchema,
     kind: z.enum(REVIEW_DECISION_KINDS),
     reason: z.string().min(1).max(LIMITS.reasonMax),
-    eventIds: z.array(z.string().min(1).max(100)).max(20),
-    checkRunId: z.string().min(1).max(200).optional(),
+    eventIds: z.array(EventIdSchema).max(20),
+    checkRunId: CheckRunIdSchema.optional(),
     idempotencyKey: IdSchema,
   })
   .strict();

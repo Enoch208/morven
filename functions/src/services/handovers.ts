@@ -15,7 +15,7 @@ import {
   summarizeHandover,
   type HandoverAssetView,
 } from '@morven/policy';
-import { requireMember, toMembership } from './authz.js';
+import { requireMember, requireSite, toMembership } from './authz.js';
 import { toAssetIdentity, toPolicy, toProjection } from './convert.js';
 import { MorvenError } from './errors.js';
 import { sha256Hex } from './ingest-core.js';
@@ -105,6 +105,7 @@ export async function createHandover(db: Firestore, uid: string, req: In<typeof 
   const handoverId = handoverIdFor(uid, req.idempotencyKey);
   return db.runTransaction(async (tx) => {
     const actor = await requireMember(db, req.orgId, uid, LEADS, tx);
+    requireSite(actor, req.siteId);
     const existing = await tx.get(r.handover(req.orgId, handoverId));
     if (existing.exists) return { handoverId, revision: existing.get('revision') as number, created: false };
     const assetIds = [...new Set(req.assetIds)];
@@ -151,11 +152,15 @@ export async function assignAction(db: Firestore, uid: string, req: In<typeof As
   return db.runTransaction(async (tx) => {
     const actor = await requireMember(db, req.orgId, uid, LEADS, tx);
     const h = await readHandover(tx, db, req.orgId, req.handoverId);
+    requireSite(actor, h.siteId);
     assertOpen(h);
     assertRevision(h, req.expectedRevision);
     const assignee = toMembership(req.orgId, req.assigneeUid, (await tx.get(r.member(req.orgId, req.assigneeUid))).data());
     if (!assignee || !assignee.active || !(LEADS as readonly string[]).includes(assignee.role)) {
       throw new MorvenError('INVALID_ARGUMENT', 'The incoming owner must be an active shift lead or supervisor.');
+    }
+    if (assignee.siteIds.length > 0 && !assignee.siteIds.includes(h.siteId)) {
+      throw new MorvenError('INVALID_ARGUMENT', 'The incoming owner is not assigned to this site.');
     }
     const actionsSnap = await tx.get(r.actions(req.orgId, req.handoverId));
     const actions = actionsSnap.docs.map((d) => d.data() as HandoverAction);
@@ -209,6 +214,7 @@ export async function acknowledgeAction(db: Firestore, uid: string, req: In<type
   return db.runTransaction(async (tx) => {
     const actor = await requireMember(db, req.orgId, uid, LEADS, tx);
     const h = await readHandover(tx, db, req.orgId, req.handoverId);
+    requireSite(actor, h.siteId);
     assertOpen(h);
     assertRevision(h, req.expectedRevision);
     const snap = await tx.get(r.action(req.orgId, req.handoverId, req.actionId));
@@ -251,6 +257,7 @@ export async function finalizeHandover(db: Firestore, uid: string, req: In<typeo
   return db.runTransaction(async (tx) => {
     const actor = await requireMember(db, req.orgId, uid, ['SUPERVISOR'], tx);
     const h = await readHandover(tx, db, req.orgId, req.handoverId);
+    requireSite(actor, h.siteId);
     if (h.status === 'FINALIZED' || h.status === 'ACKNOWLEDGED_WITH_OPEN_ACTIONS') {
       // Idempotent retry of the same command returns the recorded result.
       if (h.finalizationIdempotencyKey === req.idempotencyKey && h.finalizationMode === req.mode && h.finalizedByUid === uid) {

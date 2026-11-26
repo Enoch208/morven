@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import type { RecordReviewDecisionRequestSchema, RecordVerificationRequestSchema } from '@morven/domain';
 import type { CheckRunSnapshot, ReviewDecision, VerificationRecord } from '@morven/domain';
 import { policyDocId, projectAssetState } from '@morven/policy';
-import { requireMember } from './authz.js';
+import { requireMember, requireSite } from './authz.js';
 import { toAssetIdentity, toPolicy, toProjection } from './convert.js';
 import { MorvenError } from './errors.js';
 import { sha256Hex } from './ingest-core.js';
@@ -31,6 +31,7 @@ export async function recordVerification(
     const policy = toPolicy((await tx.get(r.policyVersion(req.orgId, policyDocId(asset.policyId, asset.policyVersion)))).data());
     if (!policy) throw new MorvenError('NOT_FOUND', 'Asset policy is unavailable.');
     const actor = await requireMember(db, req.orgId, uid, policy.verifierRoles, tx);
+    requireSite(actor, asset.siteId);
 
     const projection = toProjection(assetSnap.data());
     if (projection.revision !== projection.evaluatedRevision || projection.latestCheckRunId !== req.expectedCheckRunId) {
@@ -98,10 +99,15 @@ export async function recordReviewDecision(
   const outcome = await db.runTransaction(async (tx) => {
     const actor = await requireMember(db, req.orgId, uid, ['SHIFT_LEAD', 'SUPERVISOR'], tx);
     const existing = await tx.get(r.review(req.orgId, req.assetId, reviewId));
-    if (existing.exists) return { reviewId, replayed: true, reevaluate: false };
     const assetSnap = await tx.get(r.asset(req.orgId, req.assetId));
     const asset = toAssetIdentity(req.orgId, assetSnap.data());
     if (!asset) throw new MorvenError('NOT_FOUND', 'Asset not found.');
+    requireSite(actor, asset.siteId);
+    if (existing.exists) {
+      // A replay finishes any re-evaluation that failed after the first attempt committed.
+      const p = toProjection(assetSnap.data());
+      return { reviewId, replayed: true, reevaluate: p.revision !== p.evaluatedRevision };
+    }
     const eventSnaps = await Promise.all(req.eventIds.map((id) => tx.get(r.event(req.orgId, id))));
     const invalid = eventSnaps.filter((s) => !s.exists || s.get('assetId') !== req.assetId).map((s) => s.id);
     if (invalid.length > 0) throw new MorvenError('BAD_SOURCE_REFERENCE', 'Referenced evidence does not exist on this asset.', { invalidIds: invalid });

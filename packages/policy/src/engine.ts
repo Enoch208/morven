@@ -265,6 +265,20 @@ function evaluateEvidenceRequirement(
   }
 
   // SATISFY — but only if nothing negative might postdate it and it is not disputed.
+  // The validity window limits what can satisfy, never what can contradict: failing
+  // evidence observed after the window still postdates the satisfying record.
+  if (outOfWindow.some((x) => classify(valueOf(x.event, req), req) === 'FAIL')) {
+    const lateLatest = outOfWindow.sort(compareTimed)[outOfWindow.length - 1]!;
+    const lateId = lateLatest.event.eventId;
+    const rest = { contextEvidenceIds: [...ids(inWindow), ...context.filter((id) => id !== lateId)] };
+    return {
+      result:
+        classify(valueOf(lateLatest.event, req), req) === 'FAIL'
+          ? result(req, policy, 'FAIL', 'LATEST_EVIDENCE_VIOLATES_REQUIREMENT', { conflictingEvidenceIds: [claimId, lateId], ...rest })
+          : result(req, policy, 'UNKNOWN', 'EVIDENCE_OUTSIDE_VALIDITY_WINDOW', { contextEvidenceIds: [claimId, lateId, ...rest.contextEvidenceIds] }),
+      satisfiedAt: null,
+    };
+  }
   const unorderedNegatives = uncertainAfterClaim.filter(
     (e) => classify(valueOf(e, req), req) === 'FAIL' && latestPossibleObservation(e) > latest.t,
   );

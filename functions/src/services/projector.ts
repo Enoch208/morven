@@ -79,7 +79,13 @@ export async function reevaluateAsset(db: Firestore, orgId: string, assetId: str
       return { created };
     });
     if (outcome !== 'STALE') {
-      await refreshHandoverSummaries(db, orgId, assetId, now);
+      // Summaries are derived and refreshed on the next projection; a failure here must not
+      // turn an already-committed projection into an error (or a trigger retry).
+      try {
+        await refreshHandoverSummaries(db, orgId, assetId, now);
+      } catch (err) {
+        logger.warn('handover summary refresh failed', { orgId, assetId, error: (err as Error)?.message });
+      }
       return { checkRunId, revision, created: outcome.created };
     }
   }

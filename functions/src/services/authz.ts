@@ -36,3 +36,10 @@ export async function requireMember(
     });
   return m;
 }
+
+/** Site scoping (TRD §13.4): a member with site assignments acts only on those sites; none means all. */
+export function requireSite(m: Membership, siteId: string): void {
+  if (m.siteIds.length > 0 && !m.siteIds.includes(siteId)) {
+    throw new MorvenError('INSUFFICIENT_ROLE', 'You are not assigned to this site.', { siteId });
+  }
+}

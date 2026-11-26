@@ -171,8 +171,9 @@ export function buildCanonicalEvent(
     parsedClaims: v.claims,
     assetRevision,
     incomingPayloadHash: incomingPayloadHash(inc),
-    // Demo tenants label everything synthetic regardless of what the client sent (I-09).
-    synthetic: inc.synthetic || ctx.orgSynthetic,
+    // The tenant decides: demo tenants label everything synthetic (I-09), and a client
+    // flag can never mark real-tenant evidence as synthetic.
+    synthetic: ctx.orgSynthetic,
   };
   return { ...base, recordHash: sha256Hex(canonicalJson(base)) };
 }
