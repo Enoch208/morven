@@ -42,7 +42,11 @@ deterministic `recordHash`, client-asserted inference source cannot verify.
 | Technician cannot call `finalizeHandover` | integration (`INSUFFICIENT_ROLE`) |
 | Supervisor cannot finalize a stale revision | integration (`CONCURRENT_UPDATE`) |
 | Cannot change `authorUid` or claim a role in payload | ✓ rules + contract |
-| Oversized text, invalid MIME, Storage overwrite, unapproved path | ✓ |
+| Oversized text, invalid MIME, attachment overwrite, unapproved path | ✓ |
+| Attachment magic bytes, author binding, server-computed size/MD5 (`tests/integration/http-api`) | ✓ |
+| HTTP host: token/App Check enforcement, validation, error mapping, CORS, cron secret (`tests/unit/http-router`) | ✓ |
+| HTTP ingest idempotency, membership gate, sweep repair + cursor (`tests/integration/http-api`) | ✓ |
+| Built Vercel bundle against Auth/Firestore emulators (`scripts/smoke-api.mjs`, CI) | ✓ |
 | Forged claim spans cannot create accepted events | contract + integration |
 | Disabled member cannot ingest queued events | contract + integration + rules |
 | Replayed triggers are idempotent | integration (P-011) |

@@ -14,13 +14,15 @@ packages/domain     shared enums, Zod contracts, canonical types, span + hash he
 packages/policy     pure Handover Check engine, demo policies, projection, finalize guard
 packages/fixtures   synthetic North Quay site, assets, members and event builders
 packages/eval       synthetic-50-v1 corpus and the rule-engine benchmark runner
-functions/src       Cloud Functions v2: ingestion trigger, projector, callables, demo seeding
-firebase/           firestore.rules, storage.rules, firestore.indexes.json
+functions/src       services (ingestion, projector, commands, demo seeding) + two hosts:
+                    http/ (Vercel, Spark plan; deployed) and index.ts (Cloud Functions, Blaze)
+firebase/           firestore.rules, firestore.indexes.json
 tests/unit          engine, finalize guard, ingestion contract tests (no emulator)
-tests/rules         Firestore + Storage rule denial matrix (emulator)
-tests/integration   staging → ledger → projection → handover flow, D-01..D-11 (emulator)
+tests/rules         Firestore rule denial matrix, incl. attachment docs (emulator)
+tests/integration   staging → ledger → projection → handover flow, D-01..D-11; HTTP API (emulator)
 tests/benchmark     cases.jsonl (frozen labels), benchmark test, measured reports
 scripts/seed-demo.ts  seeds the shared `demo_morven_01` synthetic tenant
+scripts/smoke-api.mjs smoke-tests a running HTTP API (emulators or a deployment)
 ```
 
 ## Commands
@@ -33,12 +35,14 @@ scripts/seed-demo.ts  seeds the shared `demo_morven_01` synthetic tenant
 | `pnpm test:rules` | Security rules denial matrix in the Emulator Suite (needs Java 21) |
 | `pnpm test:integration` | End-to-end backend flow in the Emulator Suite (needs Java 21) |
 | `pnpm eval:rules` | Run the rule engine on the frozen 50 cases; writes `tests/benchmark/reports/rules-latest.json` |
-| `pnpm build` | Bundle functions into `functions/deploy/` (esbuild; workspace packages inlined) |
-| `pnpm emulators` | Build and start Auth/Functions/Firestore/Storage emulators |
+| `pnpm build:vercel` | Build the HTTP API as Vercel Build Output in `.vercel/output/` |
+| `pnpm build` | Bundle the Cloud Functions host into `functions/deploy/` (Blaze only) |
+| `pnpm emulators` | Build and start Auth/Functions/Firestore emulators |
 | `pnpm seed:demo` | Seed `demo_morven_01` (set `FIRESTORE_EMULATOR_HOST` for the emulator) |
 
-Deploy: `firebase use <project>` then `firebase deploy --only functions,firestore,storage`
-(`pnpm build` runs as predeploy). App Check is enforced on every callable outside the emulator.
+Deploy (Spark plan): `firebase deploy --only firestore --project <id>` for rules and indexes, and
+the HTTP API on Vercel (see [Hosting on the Spark plan](#hosting-on-the-spark-plan)). App Check is
+enforced unless `MORVEN_ENFORCE_APP_CHECK=false`.
 
 ## Data model (Firestore)
 
@@ -55,15 +59,19 @@ All paths are tenant-scoped; clients can only read their org and create staging 
 | `…/assets/{assetId}/verifications/ver_{checkRunId}` | server | Human documentary verification bound to one check run |
 | `…/assets/{assetId}/reviews/{reviewId}` | server | Review decisions (clarify / challenge / dismiss / escalate) |
 | `orgs/{orgId}/incomingEvents/{clientEventId}` | **client create only** | `IncomingEventV1` envelope; immutable after create |
+| `orgs/{orgId}/evidence/{clientEventId}/files/{imageId}.{jpg\|png}` | **client create only** | Attachment bytes: exactly `authorUid` (= uploader), `contentType` (matches extension), `data` (Bytes, 1 B – 900 KiB); immutable |
 | `orgs/{orgId}/processing/{clientEventId}` | server | `PROCESSING` / `PROCESSED` / `REJECTED` + `reasonCode`. Only `PROCESSED` means accepted |
 | `orgs/{orgId}/events/evt_{clientEventId}` | server | Append-only canonical ledger with `recordHash` |
 | `orgs/{orgId}/handovers/{id}` (+ `actions`, `decisions`) | server | Revisioned; every change writes an immutable decision. Derived summary (`allChecksPass`, `outstandingAssetIds`, `staleActionIds`, `openActionCount`, `lastEvaluatedAssetRevisions`) is refreshed whenever an included asset is re-evaluated |
 | `orgs/{orgId}/usage/{uid}_{day}` | server | Per-member daily staging counter (not client-readable) |
 | `orgs/{orgId}/demoSessions/{sessionId}` | server | Owner-only read |
 
-Storage: `orgs/{orgId}/evidence/{clientEventId}/{imageId}.{jpg|png}`, ≤ 5 MB, create-only,
-with custom metadata `authorUid` equal to the uploader. Upload attachments **before** writing
-the staging envelope that declares them.
+Attachments (no Cloud Storage on Spark): the envelope declares the logical path
+`orgs/{orgId}/evidence/{clientEventId}/{imageId}.{jpg|png}`, and the bytes live in the Firestore
+document `orgs/{orgId}/evidence/{clientEventId}/files/{imageId}.{jpg|png}`. Compress each photo
+to ≤ 900 KiB (Firestore's document limit is 1 MiB). Write attachments **before** the staging
+envelope that declares them. Ingestion recomputes size and MD5 from the stored bytes and
+accepts the declared type only when the magic bytes confirm it.
 
 Times are ISO-8601 strings. `observedAt` keeps the user's offset (FR-024); `recordedAt` is
 server receipt (UTC). The engine never substitutes `recordedAt` for an unknown `observedAt`.
@@ -71,32 +79,36 @@ server receipt (UTC). The engine never substitutes `recordedAt` for an unknown `
 ## Ingestion contract (offline outbox → ledger)
 
 1. Client generates one stable `clientEventId` (6–80 chars, `[A-Za-z0-9_-]`) before saving a draft.
-2. When online: upload attachments, then `set` `orgs/{orgId}/incomingEvents/{clientEventId}` with an
+2. When online: write attachment docs, then `set` `orgs/{orgId}/incomingEvents/{clientEventId}` with an
    `IncomingEventV1` (see `packages/domain/src/schemas.ts`). Retries reuse the same ID.
-3. Watch `orgs/{orgId}/processing/{clientEventId}`. Show `PROCESSED` only when that doc says so.
-4. Rejection reasons: `NO_MEMBERSHIP`, `BAD_SCHEMA`, `INVALID_ASSET`, `INVALID_EVIDENCE_PATH`,
+3. Call `POST /api/ingest {orgId, clientEventId}` (Spark plan has no trigger). It is idempotent:
+   call it again on any failure or on app start for every outbox item not yet `PROCESSED`.
+   A daily sweep and the lead-only `POST /api/sweep` repair anything a lost call left behind.
+4. Watch `orgs/{orgId}/processing/{clientEventId}`. Show `PROCESSED` only when that doc says so.
+5. Rejection reasons: `NO_MEMBERSHIP`, `BAD_SCHEMA`, `INVALID_ASSET`, `INVALID_EVIDENCE_PATH`,
    `MISSING_ATTACHMENT`, `BAD_CLAIM_SPAN`, `TOO_LARGE`, `POLICY_REJECTED`, `RATE_LIMITED`
    (500 staged submissions per member per UTC day).
-5. A `clientEventId` must be collision-resistant (ULID/UUID). Replays are matched by payload
+6. A `clientEventId` must be collision-resistant (ULID/UUID). Replays are matched by payload
    hash; a different payload under an existing ID is rejected (`POLICY_REJECTED`).
-6. `REJECTED` is final for that `clientEventId`: the staging doc cannot be updated or re-created.
+7. `REJECTED` is final for that `clientEventId`: the staging doc cannot be updated or re-created.
    Only write the envelope after every attachment upload has finished. If a submission is
    rejected for a fixable reason (e.g. `MISSING_ATTACHMENT` after a failed upload), keep the draft,
-   show the user the reason, and resubmit under a **new** `clientEventId`, re-uploading its
-   attachments to the new `evidence/{clientEventId}/` path (the path is bound to the ID).
+   show the user the reason, and resubmit under a **new** `clientEventId`, re-writing its
+   attachments under the new `evidence/{clientEventId}/` path (the path is bound to the ID).
 
 Candidate claims must quote `originalText.slice(start, end)` exactly and name the selected asset.
 Only `humanConfirmed: true` claims influence checks. Use `inferenceSource: 'HUMAN_ENTRY'` for
 manual (no-AI) claims so the product works without a model. `structuredFields`
 (`bypassStatus`, `testResult`, `procedureId`, `testedComponent`) are accepted only on
 `INSPECTION_RECORD` / `FUNCTIONAL_TEST` from roles the asset's policy qualifies, and only for
-keys that policy recognises. Attachments must carry Storage custom metadata `authorUid` equal to the
-event author. Only a `CORRECTION` may set `supersedesEventId`, and it must name an event on the same asset.
+keys that policy recognises. Attachment docs must have `authorUid` equal to the event author. Only a `CORRECTION` may set `supersedesEventId`, and it must name an event on the same asset.
 
 ## Callable commands
 
 All require Firebase Auth + App Check (deployed), validate input with Zod, resolve the role
-from server membership, and return typed errors as `HttpsError.details.code`.
+from server membership, and return typed errors with `details.code`. On the Spark deployment
+each is `POST /api/<name>` speaking the callable wire protocol (see below); on Blaze the same
+commands are also exported as Cloud Functions callables.
 
 | Callable | Roles | Request (beyond `orgId`) |
 |---|---|---|
@@ -110,6 +122,8 @@ from server membership, and return typed errors as `HttpsError.details.code`.
 | `startDemoSession` | any signed-in user (incl. anonymous) | `role, scenario: BASELINE \| FACP02_DISCREPANCY` → own isolated `demo_ds_*` org |
 | `switchDemoRole` | demo session owner | `orgId, role` |
 | `requestDemoReset` | demo session owner | `sessionId, scenario` |
+| `ingest` | any active member | `clientEventId` → `IngestionResult` + `projection` (HTTP only; idempotent) |
+| `sweep` | SHIFT_LEAD, SUPERVISOR, ADMIN | `after?` → bounded, resumable repair report (HTTP only) |
 
 Error codes: `INSUFFICIENT_ROLE`, `CONCURRENT_UPDATE` (returns `currentRevision`),
 `REQUIRED_EVIDENCE_MISSING`, `UNASSIGNED_OPEN_ACTION`, `NON_TRANSFERABLE_BLOCKER`,
@@ -121,6 +135,47 @@ Error codes: `INSUFFICIENT_ROLE`, `CONCURRENT_UPDATE` (returns `currentRevision`
 and `TRANSFER_WITH_OPEN_ACTIONS` requires every outstanding asset's acknowledged action to match
 its current check run, so new blockers always need a fresh acknowledgment. A finalize replay
 returns `replayed: true` only to the supervisor who finalized.
+
+## Hosting on the Spark plan
+
+**Deviation from the TRD.** The TRD specifies Cloud Functions (§8.3, §11.1) and Cloud Storage
+(§13.3). Both need the paid Blaze plan, and this project has no budget, so the deployment runs on
+Firebase **Spark** with the command layer on **Vercel's free tier**. Only the hosting wrapper
+changed. The services, rules model, validation and every invariant are the same code on both hosts
+(`functions/src/commands.ts`, `functions/src/services/pipeline.ts`).
+
+| TRD | Spark deployment |
+|---|---|
+| Callable functions | `POST https://<vercel-app>/api/<name>`, same names and payloads |
+| `onIncomingEventCreated` trigger | client calls `POST /api/ingest` after staging; daily cron + `POST /api/sweep` repair |
+| Cloud Storage evidence objects | create-only Firestore attachment docs (≤ 900 KiB) |
+| Functions runtime identity | service-account key in Vercel env vars only |
+
+**Wire protocol.** Endpoints speak the Firebase callable protocol, so the Web client calls them
+with `httpsCallableFromURL(getFunctions(app), API_BASE + '/api/createHandover')`, which attaches
+the ID token and App Check token. Request `{"data": …}`; success `200 {"result": …}`; failure
+`{"error": {"status": "PERMISSION_DENIED", "message", "details": {"code": "INSUFFICIENT_ROLE"}}}`
+with 400/401/403/404/409/429/500. `GET /api/health` returns `{"result": {"ok": true}}`.
+
+**Vercel setup.** Import the repo as a project with root directory `.`. `vercel.json` sets the
+install and build commands (`functions/build-vercel.mjs` writes Build Output v3: one Node 22 function
+for every `/api/<name>`, plus a daily cron). Environment variables (Production):
+
+| Variable | Value |
+|---|---|
+| `FIREBASE_SERVICE_ACCOUNT` | service-account key JSON (raw or base64). **Paste it in the Vercel dashboard only; never commit it or share it in chat.** |
+| `MORVEN_ENFORCE_APP_CHECK` | `false` until the Web client sends App Check tokens, then remove it |
+| `MORVEN_ALLOWED_ORIGINS` | the Web app origin(s), comma-separated (default `*`; auth is by bearer token, not cookies) |
+| `CRON_SECRET` | random string of 16+ characters; Vercel sends it to the cron sweep |
+
+After deploying: `node scripts/smoke-api.mjs https://<vercel-app> <web-api-key>` (needs Anonymous
+Auth enabled and App Check enforcement off).
+
+**Trade-offs.** Ingestion now depends on the client (or the sweep) asking for it, so an event can
+sit staged until the next call; the UI already shows staged versus processed. The sweep runs
+at most daily on Hobby. Images are capped at 900 KiB and count towards Firestore storage and
+read quotas. Vercel and Firestore regions should be close; the function runs in Vercel's default
+region.
 
 ## Handover Check semantics
 
@@ -190,5 +245,5 @@ Where the documents were illustrative or silent, these choices were made (each i
 ## Not built here
 
 The Web client, Firebase AI Logic calls (local `ONLY_ON_DEVICE`, consented `ONLY_IN_CLOUD`),
-the IndexedDB outbox, consent UX, App Check client setup and the hosted deploy belong to the
-frontend workstream. AI extraction metrics in the benchmark stay `null` until a real model run.
+the IndexedDB outbox (including the `POST /api/ingest` call after staging), image compression,
+consent UX and App Check client setup belong to the frontend workstream. AI extraction metrics in the benchmark stay `null` until a real model run.
