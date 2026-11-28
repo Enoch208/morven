@@ -440,13 +440,13 @@ production.
 | `smoke-api.mjs` | 6/6 | 5 API calls |
 | `canonical-scenario.mjs` | 48/48 | 47 API calls, 59 SDK reads, 9 SDK writes |
 | `ingestion-contract.mjs` | 41 pass, 0 fail, 3 skipped | 43 API calls, 73 reads, 60 writes |
-| `authz.mjs` | 22 pass, 0 fail, 1 skipped (ADMIN) | 88 API calls, 3 reads, 2 writes |
+| `authz.mjs` | 22 pass, 0 fail, 1 skipped (ADMIN); the expired-token row used a real ID token 37 min past `exp` | 89 API calls, 3 reads, 2 writes |
 | `rules.mjs` | 9/9 | 8 API calls, 39 reads, 123 denied write attempts |
 | `latency.mjs --cold` | 2/2 | 69 API calls, 11 writes, 3 redeploys |
 
 The scripts count only client-side operations. Firestore reads and writes made by the server for each
 API call aren't metered here. Over the whole session the API served a few hundred requests, well within
-Spark's daily quotas. There was no load test.
+Spark's daily quotas. There was no load test. One attempted authz run failed in the Firebase Auth client during anonymous sign-in, before it created anything (the error code wasn't captured); the immediate re-run passed.
 
 ### Latency (TRD §18.3)
 
@@ -522,8 +522,8 @@ ingest, because every call re-runs the projector and the handover-summary refres
 ### Live data created by these tests
 
 Every org is a per-user demo session. Each script reset its orgs with `requestDemoReset` at the end
-(BASELINE or FACP02_DISCREPANCY, as started). The smoke test's org was never modified. The 14 orgs are:
-`demo_ds_30f96c2cf66e5ee1`, `demo_ds_41e43c1077d67f4c`, `demo_ds_479afe0de8deec6d`, `demo_ds_49045a44dd31def9`, `demo_ds_502efbe209399396`, `demo_ds_5c83bbc2cde7139c`, `demo_ds_75faf24f5821bf4f`, `demo_ds_774b145be8a95aae`, `demo_ds_7d31c8024dfed973`, `demo_ds_945d908a8628f1dd`, `demo_ds_95817fa12d7c3ed6`, `demo_ds_ba4e8662ced95eae`, `demo_ds_e3df149f9299ac72`, `demo_ds_ee894278a879bd78`. Their
+(BASELINE or FACP02_DISCREPANCY, as started). The smoke test's org was never modified. The 16 orgs are:
+`demo_ds_30f96c2cf66e5ee1`, `demo_ds_41e43c1077d67f4c`, `demo_ds_479afe0de8deec6d`, `demo_ds_47ff2be85a5e4c81`, `demo_ds_49045a44dd31def9`, `demo_ds_502efbe209399396`, `demo_ds_5c83bbc2cde7139c`, `demo_ds_75faf24f5821bf4f`, `demo_ds_774b145be8a95aae`, `demo_ds_7d31c8024dfed973`, `demo_ds_945d908a8628f1dd`, `demo_ds_95817fa12d7c3ed6`, `demo_ds_ba4e8662ced95eae`, `demo_ds_c3141ddd4aa3776b`, `demo_ds_e3df149f9299ac72`, `demo_ds_ee894278a879bd78`. Their
 anonymous Auth users also remain. No public API deletes either; both are synthetic and hold only
 reset demo data. `demo_morven_01` was only read (denied), never written. No other orgs were created.
 

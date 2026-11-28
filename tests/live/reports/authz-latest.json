@@ -1,19 +1,19 @@
 {
   "script": "authz",
   "api": "https://morven-api.vercel.app",
-  "run": "20261128_3bbd9f",
-  "measuredAt": "2026-11-28T18:26:25.460Z",
-  "passed": 21,
+  "run": "20261128_de95ed",
+  "measuredAt": "2026-11-28T19:47:22.338Z",
+  "passed": 22,
   "failed": 0,
-  "skipped": 2,
+  "skipped": 1,
   "ops": {
-    "api": 88,
+    "api": 89,
     "sdkReads": 3,
     "sdkWrites": 2
   },
   "createdOrgs": [
-    "demo_ds_49045a44dd31def9",
-    "demo_ds_ee894278a879bd78"
+    "demo_ds_47ff2be85a5e4c81",
+    "demo_ds_c3141ddd4aa3776b"
   ],
   "matrix": {
     "createHandover": {
@@ -82,8 +82,8 @@
     "requestDemoReset": "403 NOT_DEMO_SESSION"
   },
   "finalState": {
-    "demo_ds_49045a44dd31def9": "BASELINE (reset)",
-    "demo_ds_ee894278a879bd78": "BASELINE (reset)"
+    "demo_ds_47ff2be85a5e4c81": "BASELINE (reset)",
+    "demo_ds_c3141ddd4aa3776b": "BASELINE (reset)"
   },
   "results": [
     {
@@ -188,11 +188,12 @@
     },
     {
       "ids": [
+        "§8.4",
+        "EXPIRED_SESSION",
         "§17.8 expired token"
       ],
-      "label": "genuinely expired ID token",
-      "pass": null,
-      "skipped": "stored token is only 16 min old; rerun after it is 65+ min old"
+      "label": "a real ID token that expired 37 min ago => 401 EXPIRED_SESSION",
+      "pass": true
     },
     {
       "ids": [
