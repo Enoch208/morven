@@ -1,0 +1,107 @@
+{
+  "script": "latency",
+  "api": "https://morven-api.vercel.app",
+  "run": "20261128_9c28c6",
+  "measuredAt": "2026-11-28T18:25:22.735Z",
+  "passed": 2,
+  "failed": 0,
+  "skipped": 0,
+  "ops": {
+    "api": 69,
+    "sdkReads": 0,
+    "sdkWrites": 11
+  },
+  "createdOrgs": [
+    "demo_ds_479afe0de8deec6d"
+  ],
+  "finalState": {
+    "demo_ds_479afe0de8deec6d": "BASELINE (reset)"
+  },
+  "client": "linux v26.13.1; measured client-side wall time over the public internet",
+  "latency": {
+    "coldMs": {
+      "health": 940,
+      "ingest": 3053,
+      "createHandover": 2272
+    },
+    "health": {
+      "n": 20,
+      "min": 279,
+      "p50": 314,
+      "max": 519
+    },
+    "ingest": {
+      "all": {
+        "n": 20,
+        "min": 1024,
+        "p50": 1224,
+        "max": 2045
+      },
+      "fresh": {
+        "n": 10,
+        "min": 1024,
+        "p50": 1224,
+        "max": 1956
+      },
+      "replay": {
+        "n": 10,
+        "min": 1024,
+        "p50": 1330,
+        "max": 2045
+      }
+    },
+    "createHandover": {
+      "all": {
+        "n": 20,
+        "min": 423,
+        "p50": 548,
+        "max": 1012
+      },
+      "fresh": {
+        "n": 10,
+        "min": 548,
+        "p50": 658,
+        "max": 1012
+      },
+      "replay": {
+        "n": 10,
+        "min": 423,
+        "p50": 464,
+        "max": 532
+      }
+    }
+  },
+  "coldDetail": {
+    "health": {
+      "status": 200,
+      "deployment": "morven-6qnp7rqe5-cage4ds-projects.vercel.app",
+      "vercelId": "fra1::iad1::wxlnc-1795890202048-cc7a45ee5d57"
+    },
+    "ingest": {
+      "status": 200,
+      "deployment": "morven-gjm3ekgos-cage4ds-projects.vercel.app",
+      "vercelId": "fra1::iad1::6r668-1795890235524-e197eaa470cc"
+    },
+    "createHandover": {
+      "status": 200,
+      "deployment": "morven-ikcisgfx6-cage4ds-projects.vercel.app",
+      "vercelId": "fra1::iad1::qrmtc-1795890266983-93b6a08a7e43"
+    }
+  },
+  "results": [
+    {
+      "ids": [
+        "§18.3"
+      ],
+      "label": "latency measured for health, ingest and createHandover (20 calls each)",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§13.5"
+      ],
+      "label": "latency org reset to BASELINE",
+      "pass": true
+    }
+  ]
+}
