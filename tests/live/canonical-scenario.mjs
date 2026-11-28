@@ -230,6 +230,16 @@ const seededClaim = await read(B.db, `orgs/${borg}/events/evt_claim`);
 const seededInsp = await read(B.db, `orgs/${borg}/events/evt_inspection`);
 check(['§16.1', 'FR-002'], 'preset seeds evt_claim (16:12) and evt_inspection (16:18, bypass ON), both synthetic', seededClaim?.observedAt === wat('16:12') && seededInsp?.observedAt === wat('16:18') && seededInsp?.structuredFields?.bypassStatus === 'ON' && seededClaim?.synthetic === true && seededInsp?.synthetic === true, { claim: seededClaim?.observedAt, insp: seededInsp?.observedAt });
 
+// P-009: a contemporaneous disagreement between two human authors is flagged, citing both.
+{
+  const offText = 'Zone 3 bypass reads OFF at the panel';
+  const p09 = await submit(B, borg, { sourceType: 'INSPECTION_RECORD', originalText: offText, observedAt: wat('16:21'), observedAtAuthority: 'USER_ENTERED', structuredFields: { bypassStatus: 'OFF' } });
+  const fa = await read(B.db, `orgs/${borg}/assets/FACP-02`);
+  const r = await read(B.db, `orgs/${borg}/assets/FACP-02/checkRuns/${fa?.latestCheckRunId}`);
+  const req = r?.results?.find((x) => x.ruleId === 'BYPASS_OFF_CONFIRMATION');
+  check(['P-009', 'FR-042', '§10.5'], 'bypass OFF (16:21) three minutes after another author\'s bypass ON (16:18) => FAIL citing both', p09.result?.status === 'PROCESSED' && fa?.checkOutcome === 'FAIL' && req?.outcome === 'FAIL' && req?.conflictingEvidenceIds?.includes('evt_inspection') && req?.conflictingEvidenceIds?.includes(`evt_${p09.env.clientEventId}`), req && { outcome: req.outcome, explanation: req.explanationCode, conflicting: req.conflictingEvidenceIds });
+}
+
 // --- Deterministic reset (TRD §13.5) --------------------------------------------------
 const resetA = await A.call('requestDemoReset', { sessionId, scenario: 'BASELINE' });
 const afterA = await assetStates(A.db, orgId);

@@ -15,7 +15,7 @@ run in CI (`.github/workflows/backend-ci.yml`) via `pnpm test:rules` / `pnpm tes
 | P-006 | FAIL after PASS | FAIL (reopen) | `policy-engine.test.ts` |
 | P-007 | Old photo uploaded late | upload time not evidence time | `policy-engine.test.ts`, benchmark S02 |
 | P-008 | Ambiguous capture time | UNKNOWN | `policy-engine.test.ts`, benchmark S04 |
-| P-009 | Contemporaneous inspector conflict | FAIL, both cited | `policy-engine.test.ts`, benchmark C05 |
+| P-009 | Contemporaneous inspector conflict | FAIL, both cited | `policy-engine.test.ts`, benchmark C05, live `canonical-scenario.mjs` |
 | P-010 | Model cites nonexistent ID | rejected | `policy-engine.test.ts` (`partitionCitations`), integration (verification/review `BAD_SOURCE_REFERENCE`) |
 | P-011 | Same event ingested twice | one canonical record, one revision | integration (emulator) |
 | P-012 | Policy version change | runs explicitly versioned | `policy-engine.test.ts`; check-run IDs include version |
@@ -75,8 +75,37 @@ and zero invalid citations. AI extraction metrics are not measured by this runne
 | Duplicate / reordered delivery, racing projectors | — | — | `review-findings.test.ts` |
 | Real trigger path | — | — | `trigger.test.ts` (Functions emulator) |
 
+## Coverage-audit additions (session 4) — `tests/integration/coverage-gaps.test.ts` (emulator)
+
+| Gap | Test |
+|---|---|
+| ADMIN column of TRD §13.1 for every command | `authorization matrix` › ADMIN |
+| Cross-tenant and unauthenticated denial for every command | `authorization matrix` |
+| Site scoping (`requireSite`) on every site-scoped command and on ingestion | `site scoping` |
+| `TOO_LARGE` and `NO_MEMBERSHIP` through `POST /api/ingest` | `ingestion reason codes` |
+| Tenant-only `synthetic` label on a real (non-demo) tenant | `tenant-only synthetic label` |
+| `CONFIRM_CORRECTION` replay finishes an interrupted re-evaluation | `CONFIRM_CORRECTION replay` |
+| HMAC export labels: format, stability, unlinkability, no raw UIDs | `HMAC export labels` |
+| Demo-reset quota surfaces as HTTP 429 `RATE_LIMITED` | `demo quotas` |
+| Oversize bodies through the Vercel adapter | `tests/unit/http-router.test.ts` › Vercel adapter body reader |
+| Late failing evidence outside the validity window | benchmark S03 (`synthetic-50-v2`) |
+
+## Live deployment — `tests/live/` (run with `node tests/live/<script>.mjs`)
+
+Anonymous users, the HTTP API and the client SDK under rules; every org is a `demo_ds_*`
+session that the script resets at the end. Results and per-ID mapping are in
+`tests/live/reports/*-latest.json` and the [test report](BACKEND.md#test-report).
+
+| Script | Covers |
+|---|---|
+| `canonical-scenario.mjs` | D-01…D-11, D-02/D-05 backend half, FACP02_DISCREPANCY preset, export labels, deterministic reset |
+| `ingestion-contract.mjs` | every reasonCode, P-005/007/008/011, attachments, synthetic label, AI-only claims, §17.8 faults |
+| `authz.mjs` | role × command matrix, cross-tenant, payload roles, tokens (incl. a genuinely expired one), sweep/cron, HTTP edges |
+| `rules.mjs` | server-only writes, tenant reads, cross-tenant and unauthenticated denial on production rules |
+| `latency.mjs` | p50/max for health, ingest, createHandover; `--cold` forces one cold call per route |
+
 ## Not yet covered by backend tests
 
 - E2E browser flow, offline outbox and privacy/network tests (frontend workstream).
 - Real `ON_DEVICE` / `IN_CLOUD` inference (manual hardware gate, TRD §19.4).
-- Fault-injection items needing deployed services (App Check 401/403, quota 429).
+- App Check 401/403 fault injection: enforcement is off in production until the Web client sends tokens.

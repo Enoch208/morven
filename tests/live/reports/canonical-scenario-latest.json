@@ -1,23 +1,23 @@
 {
   "script": "canonical-scenario",
   "api": "https://morven-api.vercel.app",
-  "run": "20261128_f1138c",
-  "measuredAt": "2026-11-28T18:02:26.463Z",
-  "passed": 47,
+  "run": "20261128_5b450f",
+  "measuredAt": "2026-11-28T18:31:30.353Z",
+  "passed": 48,
   "failed": 0,
   "skipped": 0,
   "ops": {
-    "api": 46,
-    "sdkReads": 57,
-    "sdkWrites": 8
+    "api": 47,
+    "sdkReads": 59,
+    "sdkWrites": 9
   },
   "createdOrgs": [
-    "demo_ds_945d908a8628f1dd",
-    "demo_ds_95817fa12d7c3ed6"
+    "demo_ds_e3df149f9299ac72",
+    "demo_ds_41e43c1077d67f4c"
   ],
   "finalState": {
-    "demo_ds_945d908a8628f1dd": "BASELINE (reset)",
-    "demo_ds_95817fa12d7c3ed6": "FACP02_DISCREPANCY (reset)"
+    "demo_ds_e3df149f9299ac72": "BASELINE (reset)",
+    "demo_ds_41e43c1077d67f4c": "FACP02_DISCREPANCY (reset)"
   },
   "results": [
     {
@@ -388,6 +388,15 @@
         "FR-002"
       ],
       "label": "preset seeds evt_claim (16:12) and evt_inspection (16:18, bypass ON), both synthetic",
+      "pass": true
+    },
+    {
+      "ids": [
+        "P-009",
+        "FR-042",
+        "§10.5"
+      ],
+      "label": "bypass OFF (16:21) three minutes after another author's bypass ON (16:18) => FAIL citing both",
       "pass": true
     },
     {
