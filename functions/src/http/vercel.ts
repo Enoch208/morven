@@ -38,14 +38,19 @@ const handle = createRouter({
   cron: { secret: process.env.CRON_SECRET, run: (d) => sweepAll(d, nowIso, { deadline: Date.now() + 45_000 }) },
 });
 
-async function readBody(req: IncomingMessage): Promise<string> {
+/**
+ * Read the request body, stopping once it is known to be over the cap. The chunk that
+ * crosses the cap is kept, so the router sees an oversize body and answers
+ * "Request too large." instead of failing to parse a truncated one.
+ */
+export async function readBody(req: AsyncIterable<unknown>): Promise<string> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
-    const b = chunk as Buffer;
-    size += b.length;
-    if (size > MAX_BODY_BYTES + 1) break; // the router rejects oversize bodies
+    const b = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string);
     chunks.push(b);
+    size += b.length;
+    if (size > MAX_BODY_BYTES) break; // memory stays bounded at the cap plus one chunk
   }
   return Buffer.concat(chunks).toString('utf8');
 }

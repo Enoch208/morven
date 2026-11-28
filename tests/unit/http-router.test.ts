@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { Firestore } from 'firebase-admin/firestore';
-import { createRouter, routeName, type HttpRequest, type RouterOptions } from '../../functions/src/http/router';
+import { createRouter, MAX_BODY_BYTES, routeName, type HttpRequest, type RouterOptions } from '../../functions/src/http/router';
 import { MorvenError } from '../../functions/src/services/errors';
 
 const fakeDb = {} as Firestore;
@@ -107,5 +107,20 @@ describe('HTTP router (callable protocol)', () => {
     expect(routeName('/api?__route=createHandover')).toBe('createHandover');
     expect(routeName('/api/createHandover/')).toBe('createHandover');
     expect(routeName('/api/a/b')).toBeNull();
+  });
+});
+
+describe('Vercel adapter body reader', () => {
+  it('keeps the chunk that crosses the cap so oversize bodies are reported as too large', async () => {
+    const { Readable } = await import('node:stream');
+    const { readBody } = await import('../../functions/src/http/vercel');
+    const chunk = Buffer.alloc(64 * 1024, 'x');
+    const body = await readBody(Readable.from(Array.from({ length: 10 }, () => chunk)));
+    expect(Buffer.byteLength(body)).toBeGreaterThan(MAX_BODY_BYTES);
+    expect(Buffer.byteLength(body)).toBeLessThanOrEqual(MAX_BODY_BYTES + chunk.length);
+    const r = await router()({ ...post('echo', { n: 1 }), body });
+    expect(r.status).toBe(400);
+    expect(parse(r).error.message).toBe('Request too large.');
+    expect(await readBody(Readable.from([Buffer.from('{"data":1}')]))).toBe('{"data":1}');
   });
 });
