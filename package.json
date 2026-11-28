@@ -15,6 +15,7 @@
     "test:integration": "firebase emulators:exec --only firestore --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/integration/backend-flow tests/integration/review-findings tests/integration/http-api\" && pnpm build && firebase emulators:exec --only functions,firestore --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/integration/trigger\"",
     "eval:rules": "tsx packages/eval/src/cli.ts",
     "build": "pnpm --filter @morven/functions build",
+    "build:vercel": "node functions/build-vercel.mjs",
     "check": "pnpm typecheck && pnpm test:unit && pnpm eval:rules",
     "eval:export-cases": "tsx packages/eval/src/cli.ts --export-cases",
     "seed:demo": "tsx scripts/seed-demo.ts",

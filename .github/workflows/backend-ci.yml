@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   unit:
-    name: Typecheck, unit tests, rule benchmark, bundle
+    name: Typecheck, unit tests, rule benchmark, bundles
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,11 +24,12 @@ jobs:
       - run: pnpm test:unit
       - run: pnpm eval:rules
       - run: pnpm build
+      - run: pnpm build:vercel
       - name: License present
         run: test -f LICENSE
 
   emulator:
-    name: Security rules + integration (Firebase Emulator Suite)
+    name: Security rules + integration + API smoke (Firebase Emulator Suite)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -44,3 +45,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:rules
       - run: pnpm test:integration
+      - name: Smoke-test the Vercel bundle against the emulators
+        run: |
+          pnpm build:vercel
+          cat > /tmp/serve.mjs <<'JS'
+          import { createServer } from 'node:http';
+          const { default: handler } = await import(process.argv[2]);
+          createServer((req, res) => handler(req, res)).listen(3005);
+          JS
+          npx firebase emulators:exec --only firestore,auth --project demo-morven \
+            "bash -c 'GCLOUD_PROJECT=demo-morven MORVEN_ENFORCE_APP_CHECK=false node /tmp/serve.mjs $PWD/.vercel/output/functions/api.func/index.mjs & sleep 3; node scripts/smoke-api.mjs http://localhost:3005'"
