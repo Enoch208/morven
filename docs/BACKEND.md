@@ -13,7 +13,7 @@ decisions taken where the PRD/TRD left room for interpretation. The source of tr
 packages/domain     shared enums, Zod contracts, canonical types, span + hash helpers
 packages/policy     pure Handover Check engine, demo policies, projection, finalize guard
 packages/fixtures   synthetic North Quay site, assets, members and event builders
-packages/eval       synthetic-50-v1 corpus and the rule-engine benchmark runner
+packages/eval       synthetic-50-v2 corpus and the rule-engine benchmark runner
 functions/src       services (ingestion, projector, commands, demo seeding) + two hosts:
                     http/ (Vercel, Spark plan; deployed) and index.ts (Cloud Functions, Blaze)
 firebase/           firestore.rules, firestore.indexes.json

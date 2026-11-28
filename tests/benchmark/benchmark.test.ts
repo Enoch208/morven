@@ -4,7 +4,7 @@ import { buildCorpus, fromJsonl, runRulesBenchmark, toJsonl } from '@morven/eval
 
 const frozen = readFileSync(new URL('./cases.jsonl', import.meta.url), 'utf8');
 
-describe('synthetic-50-v1 benchmark (TRD §17.5)', () => {
+describe('synthetic-50-v2 benchmark (TRD §17.5)', () => {
   it('frozen cases.jsonl matches the reviewed corpus source', () => {
     expect(frozen).toBe(toJsonl(buildCorpus()));
   });
