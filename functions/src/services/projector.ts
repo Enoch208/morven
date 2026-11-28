@@ -1,6 +1,6 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { LIMITS, type CheckRunSnapshot, type EvidenceEvent } from '@morven/domain';
-import { logger } from 'firebase-functions/v2';
+import { logger } from './log.js';
 import { checkRunIdFor, evaluateAsset, policyDocId, projectAssetState } from '@morven/policy';
 import { toAssetIdentity, toPolicy, toProjection } from './convert.js';
 import { MorvenError } from './errors.js';

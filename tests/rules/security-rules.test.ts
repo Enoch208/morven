@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import { Bytes, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 
 /**
  * Emulator denial matrix (TRD §13.1, §17.3). Run with `pnpm test:rules`.
@@ -37,7 +37,6 @@ beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-morven',
     firestore: { rules: readFileSync('firebase/firestore.rules', 'utf8') },
-    storage: { rules: readFileSync('firebase/storage.rules', 'utf8') },
   });
 });
 
@@ -47,7 +46,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await env.clearFirestore();
-  await env.clearStorage();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     const member = (org: string, uid: string, role: string, active = true) =>
@@ -172,37 +170,49 @@ describe('Firestore: staging envelope creation', () => {
   });
 });
 
-describe('Storage: private, create-only evidence', () => {
-  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]);
-  const path = `orgs/${A}/evidence/client_evt_001/img_1.jpg`;
-  const put = (uid: string | null, p: string, bytes: Uint8Array, contentType: string, customMetadata?: Record<string, string>) => {
+describe('Evidence attachments: private, create-only Firestore documents', () => {
+  const jpeg = Bytes.fromUint8Array(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]));
+  const path = `orgs/${A}/evidence/client_evt_001/files/img_1.jpg`;
+  const att = (uid: string, over: Record<string, unknown> = {}) => ({ authorUid: uid, contentType: 'image/jpeg', data: jpeg, ...over });
+  const put = (uid: string | null, p: string, data: Record<string, unknown>) => {
     const ctx = uid ? env.authenticatedContext(uid) : env.unauthenticatedContext();
-    const task = ctx.storage().ref(p).put(bytes, { contentType, customMetadata });
-    return new Promise((resolve, reject) => task.then(resolve, reject));
+    return setDoc(doc(ctx.firestore(), p), data);
   };
 
-  it('an active member uploads a bound JPEG to a canonical path', async () => {
-    await assertSucceeds(put('tech_a', path, jpeg, 'image/jpeg', { authorUid: 'tech_a' }));
-    await assertSucceeds(env.authenticatedContext('lead_a').storage().ref(path).getMetadata());
+  it('an active submitter stores a bound JPEG at a canonical path, readable by members', async () => {
+    await assertSucceeds(put('tech_a', path, att('tech_a')));
+    await assertSucceeds(getDoc(doc(as('lead_a'), path)));
   });
 
-  it('rejects wrong MIME, oversize, unapproved path, missing binding and other tenants', async () => {
-    await assertFails(put('tech_a', path, jpeg, 'text/html', { authorUid: 'tech_a' }));
-    await assertFails(put('tech_a', path, new Uint8Array(5 * 1024 * 1024 + 1), 'image/jpeg', { authorUid: 'tech_a' }));
-    await assertFails(put('tech_a', `orgs/${A}/public/img_1.jpg`, jpeg, 'image/jpeg', { authorUid: 'tech_a' }));
-    await assertFails(put('tech_a', `orgs/${A}/evidence/client_evt_001/img_1.gif`, jpeg, 'image/gif', { authorUid: 'tech_a' }));
-    await assertFails(put('tech_a', path, jpeg, 'image/jpeg'));
-    await assertFails(put('tech_a', path, jpeg, 'image/jpeg', { authorUid: 'sup_a' }));
-    await assertFails(put('tech_b', path, jpeg, 'image/jpeg', { authorUid: 'tech_b' }));
-    await assertFails(put(null, path, jpeg, 'image/jpeg'));
+  it('rejects wrong type, oversize, bad paths, extra fields, missing binding and other tenants', async () => {
+    await assertFails(put('tech_a', path, att('tech_a', { contentType: 'text/html' })));
+    await assertFails(put('tech_a', path, att('tech_a', { data: Bytes.fromUint8Array(new Uint8Array(900 * 1024 + 1)) })));
+    await assertFails(put('tech_a', path, att('tech_a', { data: Bytes.fromUint8Array(new Uint8Array(0)) })));
+    await assertFails(put('tech_a', path, att('tech_a', { data: 'not bytes' })));
+    await assertFails(put('tech_a', `orgs/${A}/evidence/client_evt_001/files/img_1.gif`, att('tech_a')));
+    await assertFails(put('tech_a', `orgs/${A}/evidence/client_evt_001/files/img_1.png`, att('tech_a')));
+    await assertFails(put('tech_a', `orgs/${A}/evidence/bad/files/img_1.jpg`, att('tech_a')));
+    await assertFails(put('tech_a', path, att('tech_a', { synthetic: true })));
+    await assertFails(put('tech_a', path, { contentType: 'image/jpeg', data: jpeg }));
+    await assertFails(put('tech_a', path, att('sup_a')));
+    await assertFails(put('gone_a', path, att('gone_a')));
+    await assertFails(put('tech_b', path, att('tech_b')));
+    await assertFails(put(null, path, att('tech_a')));
   });
 
-  it('evidence objects cannot be overwritten or deleted, and are not readable cross-tenant', async () => {
-    // Own path: don't rely on clearStorage() having removed the object from earlier tests.
-    const own = `orgs/${A}/evidence/client_evt_immutable/img_1.jpg`;
-    await assertSucceeds(put('tech_a', own, jpeg, 'image/jpeg', { authorUid: 'tech_a' }));
-    await assertFails(put('tech_a', own, jpeg, 'image/jpeg', { authorUid: 'tech_a' }));
-    await assertFails(env.authenticatedContext('tech_a').storage().ref(own).delete());
-    await assertFails(env.authenticatedContext('tech_b').storage().ref(own).getMetadata());
+  it('a large but in-limit image is accepted', async () => {
+    const big = new Uint8Array(900 * 1024);
+    big.set([0xff, 0xd8, 0xff]);
+    await assertSucceeds(put('tech_a', `orgs/${A}/evidence/client_evt_big/files/img_1.jpg`, att('tech_a', { data: Bytes.fromUint8Array(big) })));
+  });
+
+  it('attachments cannot be overwritten or deleted, and are not readable cross-tenant', async () => {
+    const own = `orgs/${A}/evidence/client_evt_immutable/files/img_1.jpg`;
+    await assertSucceeds(put('tech_a', own, att('tech_a')));
+    await assertFails(put('tech_a', own, att('tech_a')));
+    await assertFails(updateDoc(doc(as('tech_a'), own), { contentType: 'image/png' }));
+    await assertFails(deleteDoc(doc(as('tech_a'), own)));
+    await assertFails(getDoc(doc(as('tech_b'), own)));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), own)));
   });
 });

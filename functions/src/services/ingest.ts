@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
-import { logger } from 'firebase-functions/v2';
+import { logger } from './log.js';
 import {
   IncomingEventV1Schema,
   LIMITS,
+  attachmentDocPath,
   canonicalEventId,
   parseAttachmentPath,
   type IngestionResult,
@@ -14,7 +16,7 @@ import { toAssetIdentity, toPolicy } from './convert.js';
 import { buildCanonicalEvent, incomingPayloadHash, validateIncoming, type AttachmentMeta } from './ingest-core.js';
 import { refs } from './paths.js';
 
-export type StorageLookup = (path: string) => Promise<AttachmentMeta | null>;
+export type AttachmentLookup = (path: string) => Promise<AttachmentMeta | null>;
 
 const ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
 const ASSET_RE = /^[A-Za-z0-9_-]{1,40}$/;
@@ -40,7 +42,7 @@ export async function processIncomingEvent(
   db: Firestore,
   orgId: string,
   clientEventId: string,
-  lookupAttachment: StorageLookup,
+  lookupAttachment: AttachmentLookup,
   now: () => string,
 ): Promise<IngestionResult> {
   const r = refs(db);
@@ -49,7 +51,7 @@ export async function processIncomingEvent(
   if (!pre.exists) return { status: 'REJECTED', clientEventId, reasonCode: 'BAD_SCHEMA' };
   const preRaw = pre.data() as Record<string, unknown>;
 
-  // Verify Storage objects before the transaction: no external calls inside it (TRD §11.3).
+  // Verify attachments before the transaction: no external calls inside it (TRD §11.3).
   const attachments: Record<string, AttachmentMeta | null> = {};
   const declared = Array.isArray(preRaw.declaredAttachmentPaths) ? preRaw.declaredAttachmentPaths.slice(0, LIMITS.attachmentsMax) : [];
   for (const path of declared) {
@@ -142,22 +144,37 @@ export async function processIncomingEvent(
   });
 }
 
-/** Storage metadata lookup via the Admin SDK (server-observed type, size, checksum, uploader). */
-export function storageLookup(bucket: { file: (p: string) => { getMetadata: () => Promise<[Record<string, unknown>, ...unknown[]]> } }): StorageLookup {
+/** Detect the image type from its leading bytes; client-declared MIME is not proof. */
+export function sniffImageType(bytes: Uint8Array): 'image/jpeg' | 'image/png' | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
+  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (bytes.length >= png.length && png.every((b, i) => bytes[i] === b)) return 'image/png';
+  return null;
+}
+
+/**
+ * Attachment lookup for the Spark plan: the bytes live in a create-only Firestore
+ * document (see `attachmentDocPath`). Size, MD5 and content type are computed by the
+ * server from the stored bytes; a declared type that the magic bytes do not confirm
+ * is reported as `application/octet-stream`, so ingestion rejects it.
+ */
+export function firestoreAttachmentLookup(db: Firestore): AttachmentLookup {
   return async (path) => {
-    try {
-      const [meta] = await bucket.file(path).getMetadata();
-      const custom = (meta.metadata ?? {}) as Record<string, unknown>;
-      return {
-        contentType: String(meta.contentType ?? ''),
-        size: Number(meta.size ?? 0),
-        md5Hash: typeof meta.md5Hash === 'string' ? meta.md5Hash : null,
-        authorUid: typeof custom.authorUid === 'string' ? custom.authorUid : null,
-      };
-    } catch (err) {
-      if ((err as { code?: number }).code === 404) return null;
-      logger.warn('attachment metadata lookup failed', { path });
-      throw err; // transient: let the trigger retry
-    }
+    const docPath = attachmentDocPath(path);
+    if (!docPath) return null;
+    const snap = await db.doc(docPath).get(); // transient errors propagate and are retried
+    if (!snap.exists) return null;
+    const data = snap.get('data') as { toUint8Array?: () => Uint8Array } | Uint8Array | undefined;
+    const bytes = data instanceof Uint8Array ? data : typeof data?.toUint8Array === 'function' ? data.toUint8Array() : null;
+    if (!bytes) return { contentType: 'application/octet-stream', size: 0, md5Hash: null, authorUid: null };
+    const declared = snap.get('contentType');
+    const sniffed = sniffImageType(bytes);
+    const authorUid = snap.get('authorUid');
+    return {
+      contentType: sniffed && sniffed === declared ? sniffed : 'application/octet-stream',
+      size: bytes.length,
+      md5Hash: createHash('md5').update(bytes).digest('base64'),
+      authorUid: typeof authorUid === 'string' ? authorUid : null,
+    };
   };
 }

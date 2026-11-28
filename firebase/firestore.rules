@@ -3,7 +3,8 @@ rules_version = '2';
 // MORVEN Firestore rules (TRD §13.2, hardened per §13.2 "Critical caveats").
 // Clients may only READ tenant data they belong to and CREATE their own staging
 // envelopes. Canonical events, check runs, projections, handovers, decisions and
-// memberships are written exclusively by Cloud Functions (Admin SDK bypasses rules).
+// memberships are written exclusively by the backend (Admin SDK bypasses rules).
+// Spark plan: evidence photos are create-only Firestore documents (no Cloud Storage).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -56,6 +57,24 @@ service cloud.firestore {
              d.synthetic is bool;
     }
 
+    // Evidence image bytes (TRD §13.3, Spark-plan variant). Path shape:
+    //   orgs/{orgId}/evidence/{clientEventId}/files/{imageId}.{jpg|png}
+    // Bound to its uploader so another member cannot pre-claim a path. Client-declared
+    // type is not proof: ingestion re-checks size, magic bytes and author server-side.
+    function validAttachment(clientEventId, fileName) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['authorUid', 'contentType', 'data']) &&
+             d.keys().hasAll(['authorUid', 'contentType', 'data']) &&
+             isIdString(clientEventId, 6, 80) &&
+             fileName.matches('^[A-Za-z0-9_-]{1,80}[.](jpg|png)$') &&
+             d.authorUid == request.auth.uid &&
+             d.data is bytes &&
+             d.data.size() > 0 &&
+             d.data.size() <= 900 * 1024 &&
+             ((fileName.matches('.*[.]jpg$') && d.contentType == 'image/jpeg') ||
+              (fileName.matches('.*[.]png$') && d.contentType == 'image/png'));
+    }
+
     match /orgs/{orgId} {
       allow read: if isMember(orgId);
       allow write: if false;
@@ -99,6 +118,12 @@ service cloud.firestore {
           (resource.data.authorUid == request.auth.uid ||
            memberRole(orgId) in ['SUPERVISOR', 'ADMIN']);
         allow create: if canSubmit(orgId) && validIncoming(eventId);
+        allow update, delete: if false;
+      }
+      match /evidence/{clientEventId}/files/{fileName} {
+        allow read: if isMember(orgId);
+        // `create` only: writing to an existing path is an update and is denied.
+        allow create: if canSubmit(orgId) && validAttachment(clientEventId, fileName);
         allow update, delete: if false;
       }
       match /processing/{eventId} {

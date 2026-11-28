@@ -19,7 +19,11 @@ export const LIMITS = {
   originalTextMax: 4000,
   attachmentsMax: 4,
   candidateClaimsMax: 12,
-  attachmentBytesMax: 5 * 1024 * 1024,
+  /**
+   * Spark plan: images are stored as Bytes inside a Firestore document (1 MiB hard
+   * limit per document), so the client compresses each photo to at most 900 KiB.
+   */
+  attachmentBytesMax: 900 * 1024,
   noteMax: 1000,
   reasonMax: 1000,
   handoverAssetsMax: 50,
@@ -254,3 +258,14 @@ export const RequestDemoResetRequestSchema = z
 
 export const CheckOutcomeSchema = z.enum(CHECK_OUTCOMES);
 export const CriticalitySchema = z.enum(CRITICALITY);
+
+// ---------------------------------------------------------------------------
+// Spark-plan ingestion endpoints (Cloud Functions trigger replaced by HTTP; see
+// docs/BACKEND.md "Hosting on the Spark plan"). Both are idempotent.
+// ---------------------------------------------------------------------------
+
+export const IngestRequestSchema = z.object({ ...OrgScoped, clientEventId: IdSchema }).strict();
+export type IngestRequest = z.infer<typeof IngestRequestSchema>;
+
+export const SweepRequestSchema = z.object({ ...OrgScoped, after: IdSchema.nullable().optional() }).strict();
+export type SweepRequest = z.infer<typeof SweepRequestSchema>;

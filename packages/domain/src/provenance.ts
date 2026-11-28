@@ -73,6 +73,16 @@ export function parseAttachmentPath(
   return { orgId: m[1]!, clientEventId: m[2]!, imageId: m[3]!, ext: m[4] as 'jpg' | 'png' };
 }
 
+/**
+ * Firestore document that holds an attachment's bytes (Spark plan: no Cloud Storage).
+ * The logical attachment path stays the evidence reference in events and exports; its
+ * bytes live at orgs/{orgId}/evidence/{clientEventId}/files/{imageId}.{ext}.
+ */
+export function attachmentDocPath(path: string): string | null {
+  const p = parseAttachmentPath(path);
+  return p ? `orgs/${p.orgId}/evidence/${p.clientEventId}/files/${p.imageId}.${p.ext}` : null;
+}
+
 export const canonicalEventId = (clientEventId: string) => `evt_${clientEventId}`;
 
 /**

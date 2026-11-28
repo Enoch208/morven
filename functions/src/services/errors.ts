@@ -1,7 +1,6 @@
-import { HttpsError, type FunctionsErrorCode } from 'firebase-functions/v2/https';
 import type { MorvenErrorCode } from '@morven/domain';
 
-/** Typed domain error; mapped to an HttpsError with `details.code` for the UI (TRD §8.4). */
+/** Typed domain error; mapped to a callable-protocol error with `details.code` for the UI (TRD §8.4). */
 export class MorvenError extends Error {
   constructor(
     readonly code: MorvenErrorCode,
@@ -13,7 +12,18 @@ export class MorvenError extends Error {
   }
 }
 
-const HTTPS_CODE: Partial<Record<MorvenErrorCode, FunctionsErrorCode>> = {
+/** Callable-protocol error codes (the same set Firebase callables use). */
+export type ErrorStatus =
+  | 'unauthenticated'
+  | 'permission-denied'
+  | 'not-found'
+  | 'invalid-argument'
+  | 'aborted'
+  | 'failed-precondition'
+  | 'resource-exhausted'
+  | 'internal';
+
+const STATUS: Partial<Record<MorvenErrorCode, ErrorStatus>> = {
   INSUFFICIENT_ROLE: 'permission-denied',
   NOT_DEMO_SESSION: 'permission-denied',
   EXPIRED_SESSION: 'unauthenticated',
@@ -28,11 +38,12 @@ const HTTPS_CODE: Partial<Record<MorvenErrorCode, FunctionsErrorCode>> = {
   RATE_LIMITED: 'resource-exhausted',
 };
 
-export function toHttpsError(err: unknown): HttpsError {
-  if (err instanceof HttpsError) return err;
+export type PublicError = { status: ErrorStatus; message: string; details: Record<string, unknown> | undefined };
+
+/** Map any thrown value to a client-safe error. Unexpected errors never leak internals or evidence. */
+export function toPublicError(err: unknown): PublicError {
   if (err instanceof MorvenError) {
-    return new HttpsError(HTTPS_CODE[err.code] ?? 'failed-precondition', err.message, { code: err.code, ...err.details });
+    return { status: STATUS[err.code] ?? 'failed-precondition', message: err.message, details: { code: err.code, ...err.details } };
   }
-  // Never leak internals (or evidence text) in unexpected errors.
-  return new HttpsError('internal', 'Unexpected server error');
+  return { status: 'internal', message: 'Unexpected server error', details: undefined };
 }

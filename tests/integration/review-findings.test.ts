@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { LIMITS, type IncomingEventV1 } from '@morven/domain';
-import { processIncomingEvent, type StorageLookup } from '../../functions/src/services/ingest';
+import { processIncomingEvent, type AttachmentLookup } from '../../functions/src/services/ingest';
 import { reevaluateAsset } from '../../functions/src/services/projector';
 import * as handovers from '../../functions/src/services/handovers';
 import * as assets from '../../functions/src/services/assets';
@@ -19,7 +19,7 @@ const LEAD = 'f_lead';
 const SUP = 'f_sup';
 const SUP2 = 'f_sup2';
 const now = () => new Date().toISOString();
-const noAttachments: StorageLookup = async () => null;
+const noAttachments: AttachmentLookup = async () => null;
 const T = (hhmm: string) => `2026-11-22T${hhmm}:00+01:00`;
 
 let db: Firestore;
