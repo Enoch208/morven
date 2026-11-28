@@ -21,7 +21,7 @@ tests/unit          engine, finalize guard, ingestion contract tests (no emulato
 tests/rules         Firestore rule denial matrix, incl. attachment docs (emulator)
 tests/integration   staging → ledger → projection → handover flow, D-01..D-11; HTTP API (emulator)
 tests/benchmark     cases.jsonl (frozen labels), benchmark test, measured reports
-scripts/seed-demo.ts  seeds the shared `demo_morven_01` synthetic tenant
+scripts/seed-demo.mts seeds the shared `demo_morven_01` synthetic tenant
 scripts/smoke-api.mjs smoke-tests a running HTTP API (emulators or a deployment)
 ```
 
@@ -170,6 +170,65 @@ for every `/api/<name>`, plus a daily cron). Environment variables (Production):
 
 After deploying: `node scripts/smoke-api.mjs https://<vercel-app> <web-api-key>` (needs Anonymous
 Auth enabled and App Check enforcement off).
+
+### Live deployment
+
+Everything here is public client configuration, so it is safe to commit. The service-account key and
+`CRON_SECRET` live only in Vercel's encrypted environment variables.
+
+**API base URL:** `https://morven-api.vercel.app`. Every command is `POST /api/<name>`, and
+`GET /api/health` is the liveness check. Preview deployments sit behind Vercel login, but production
+is public.
+
+**Firebase project:** `morven-7e7aa` (display name "morven", Spark plan).
+
+- **Firestore:** `(default)`, native mode, in `nam5` (US multi-region; this can't be changed). Rules
+  and indexes are deployed from `firebase/`.
+- **Authentication:** the Anonymous and Email/Password providers are enabled, declared in
+  `firebase.json` under `auth.providers` and applied with `firebase deploy --only auth`.
+- **Web app:** `morven-web`. Initialize the client with:
+
+```js
+const firebaseConfig = {
+  apiKey: 'AIzaSyBIYod5HzJoDVcRdwBs-QVtegP2LA-0VQ0',
+  authDomain: 'morven-7e7aa.firebaseapp.com',
+  projectId: 'morven-7e7aa',
+  storageBucket: 'morven-7e7aa.firebasestorage.app', // unused: evidence is stored in Firestore
+  messagingSenderId: '293959677561',
+  appId: '1:293959677561:web:983cc8e4cb0b7d4aef86a8',
+  measurementId: 'G-ZNGD8HD9QK',
+};
+const API_BASE = 'https://morven-api.vercel.app';
+// httpsCallableFromURL(getFunctions(app), `${API_BASE}/api/createHandover`)
+```
+
+**Vercel project:** `morven-api` on the Hobby plan (team `cage4ds-projects`). The function region
+is `iad1`, chosen to be close to `nam5`. Production env vars: `FIREBASE_SERVICE_ACCOUNT`,
+`CRON_SECRET`, `MORVEN_ENFORCE_APP_CHECK=false` and `MORVEN_ALLOWED_ORIGINS=*`. Tighten the origins
+once the Web app URL is known. The project isn't Git-connected, because the repo belongs to another
+GitHub account. To redeploy:
+
+```bash
+node functions/build-vercel.mjs && npx vercel deploy --prebuilt --prod --yes
+```
+
+**Verified on 28 Nov 2026:** `node scripts/smoke-api.mjs https://morven-api.vercel.app <apiKey>`
+passes 6/6 (health, token rejection, anonymous sign-in, `startDemoSession`, member ingest, sweep
+denied to technicians). `pnpm seed:demo` seeded `demo_morven_01` (`FACP02_DISCREPANCY`) with
+synthetic members only.
+
+**Runtime note:** firebase-admin pulls in `jwks-rsa` 4, which `require()`s the ESM-only `jose` 6.
+Vercel's Node launcher refuses `require()` of ESM on every runtime, so the function crashed on load
+(`ERR_REQUIRE_ESM`). To fix it, `build-vercel.mjs` pins `jose` to 4.15.9 via npm `overrides`. That
+version is dual CJS/ESM and has the same `importJWK`/`exportSPKI` API.
+
+**Not enabled yet, for the frontend or the owner:**
+
+- **App Check:** reCAPTCHA v3 keys have to be created at google.com/recaptcha/admin, which no CLI
+  can do. Until the client sends App Check tokens, enforcement stays off (`MORVEN_ENFORCE_APP_CHECK=false`).
+- **Firebase AI Logic (Gemini Developer API):** the Firebase CLI can only deploy AI Logic prompt
+  templates, not turn the service on. Enable it once in the console (Build → AI Logic → Get
+  started → Gemini Developer API, which is free). No backend code depends on it.
 
 **Trade-offs.** Ingestion now depends on the client (or the sweep) asking for it, so an event can
 sit staged until the next call; the UI already shows staged versus processed. The sweep runs
