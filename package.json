@@ -18,7 +18,7 @@
     "build:vercel": "node functions/build-vercel.mjs",
     "check": "pnpm typecheck && pnpm test:unit && pnpm eval:rules",
     "eval:export-cases": "tsx packages/eval/src/cli.ts --export-cases",
-    "seed:demo": "tsx scripts/seed-demo.ts",
+    "seed:demo": "tsx scripts/seed-demo.mts",
     "emulators": "pnpm build && firebase emulators:start --project demo-morven"
   },
   "devDependencies": {
