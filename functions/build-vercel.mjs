@@ -28,7 +28,15 @@ await build({
 const json = (o) => JSON.stringify(o, null, 2) + '\n';
 await writeFile(
   new URL('package.json', fn),
-  json({ private: true, type: 'module', dependencies: Object.fromEntries(external.map((d) => [d, pkg.dependencies[d]])) }),
+  json({
+    private: true,
+    type: 'module',
+    dependencies: Object.fromEntries(external.map((d) => [d, pkg.dependencies[d]])),
+    // jwks-rsa 4 (via firebase-admin) require()s jose, which is ESM-only from v6. Vercel's
+    // Node launcher rejects require(esm) on every runtime, so pin jose 4 (dual CJS/ESM,
+    // same importJWK/exportSPKI API that jwks-rsa uses).
+    overrides: { jose: '4.15.9' },
+  }),
 );
 execFileSync('npm', ['install', '--omit=dev', '--no-audit', '--no-fund', '--no-package-lock', '--loglevel=error'], {
   cwd: fn,
