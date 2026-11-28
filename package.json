@@ -12,7 +12,7 @@
     "test": "vitest run",
     "test:unit": "vitest run tests/unit packages",
     "test:rules": "firebase emulators:exec --only firestore --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/rules\"",
-    "test:integration": "firebase emulators:exec --only firestore --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/integration/backend-flow tests/integration/review-findings tests/integration/http-api\" && pnpm build && firebase emulators:exec --only functions,firestore --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/integration/trigger\"",
+    "test:integration": "firebase emulators:exec --only firestore --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/integration/backend-flow tests/integration/review-findings tests/integration/http-api tests/integration/coverage-gaps\" && pnpm build && firebase emulators:exec --only functions,firestore --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/integration/trigger\"",
     "eval:rules": "tsx packages/eval/src/cli.ts",
     "build": "pnpm --filter @morven/functions build",
     "build:vercel": "node functions/build-vercel.mjs",
