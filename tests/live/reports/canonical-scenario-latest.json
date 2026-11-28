@@ -1,0 +1,409 @@
+{
+  "script": "canonical-scenario",
+  "api": "https://morven-api.vercel.app",
+  "run": "20261128_f1138c",
+  "measuredAt": "2026-11-28T18:02:26.463Z",
+  "passed": 47,
+  "failed": 0,
+  "skipped": 0,
+  "ops": {
+    "api": 46,
+    "sdkReads": 57,
+    "sdkWrites": 8
+  },
+  "createdOrgs": [
+    "demo_ds_945d908a8628f1dd",
+    "demo_ds_95817fa12d7c3ed6"
+  ],
+  "finalState": {
+    "demo_ds_945d908a8628f1dd": "BASELINE (reset)",
+    "demo_ds_95817fa12d7c3ed6": "FACP02_DISCREPANCY (reset)"
+  },
+  "results": [
+    {
+      "ids": [
+        "FR-001",
+        "§13.5"
+      ],
+      "label": "anonymous user starts an isolated BASELINE demo session",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-002",
+        "I-09"
+      ],
+      "label": "demo org is labeled synthetic with the banner",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-01",
+        "D-03",
+        "§8.2"
+      ],
+      "label": "ingest returns PROCESSED with evt_{clientEventId} and asset revision 1",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§8.2"
+      ],
+      "label": "processing/{id} says PROCESSED",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-020",
+        "FR-022",
+        "I-04"
+      ],
+      "label": "canonical event keeps the original text verbatim, author role and a recordHash",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-024",
+        "I-05"
+      ],
+      "label": "observed time keeps the user offset; recorded time is server receipt",
+      "pass": true
+    },
+    {
+      "ids": [
+        "interp-10",
+        "FR-002"
+      ],
+      "label": "synthetic label comes from the tenant, not the client flag",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-022",
+        "I-01"
+      ],
+      "label": "client cannot update or delete the canonical event",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-03",
+        "P-001",
+        "FR-041"
+      ],
+      "label": "claim alone: revision 1 re-evaluated, UNKNOWN / CLAIMED_RESTORED (not verified)",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-04",
+        "P-002",
+        "FR-041",
+        "FR-043"
+      ],
+      "label": "inspection gives FAIL/BLOCKER citing the claim and the inspection",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-043"
+      ],
+      "label": "failing requirement carries an explanation code and missing-requirement codes",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-02",
+        "D-05"
+      ],
+      "label": "an event carrying ON_DEVICE / IN_CLOUD candidate claims is accepted, labeled client-reported",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-045",
+        "I-02",
+        "FR-033"
+      ],
+      "label": "AI-labelled claims cannot change the check: still FAIL/BLOCKER",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-012",
+        "D-06"
+      ],
+      "label": "handover lists shifts, status, revision, included assets and one open action per outstanding asset",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-06",
+        "FR-052",
+        "FR-053"
+      ],
+      "label": "acknowledging records a named owner and does not verify the asset",
+      "pass": true
+    },
+    {
+      "ids": [
+        "P-014",
+        "FR-052"
+      ],
+      "label": "transfer with unassigned work (DOOR-04) is rejected",
+      "pass": true
+    },
+    {
+      "ids": [
+        "P-013",
+        "§10.7"
+      ],
+      "label": "close verified with an open blocker is rejected",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§11.5",
+        "§8.4",
+        "§17.3"
+      ],
+      "label": "a stale expectedRevision returns CONCURRENT_UPDATE with the current revision",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§13.1",
+        "§17.3"
+      ],
+      "label": "a shift lead cannot finalize",
+      "pass": true
+    },
+    {
+      "ids": [
+        "P-015",
+        "D-06",
+        "FR-053"
+      ],
+      "label": "transfer with acknowledged owners succeeds; the asset stays unverified",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§11.5"
+      ],
+      "label": "finalize replay with the same idempotency key returns replayed: true",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-08",
+        "P-004",
+        "FR-041"
+      ],
+      "label": "bypass OFF 16:30 + test PASS 16:35 => PASS / ELIGIBLE_FOR_HUMAN_VERIFICATION",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-09",
+        "§8.3"
+      ],
+      "label": "a technician (not in policy verifierRoles) cannot record verification",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-09",
+        "§11.5"
+      ],
+      "label": "verification bound to an older check run is rejected with CONCURRENT_UPDATE",
+      "pass": true
+    },
+    {
+      "ids": [
+        "P-010",
+        "§8.4"
+      ],
+      "label": "citing a nonexistent or non-qualifying event returns BAD_SOURCE_REFERENCE",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-09",
+        "§10.6"
+      ],
+      "label": "shift lead records verification citing the test => RECORDED_VERIFIED",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-09",
+        "FR-051"
+      ],
+      "label": "verification record keeps actor role, time, check run, revision and citations",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-051",
+        "FR-045"
+      ],
+      "label": "a review decision is recorded without changing the check",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-051"
+      ],
+      "label": "review record keeps actor, time, reason, prior state and evidence",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-10",
+        "§10.7",
+        "FR-053"
+      ],
+      "label": "supervisor CLOSE_VERIFIED => FINALIZED",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§10.7"
+      ],
+      "label": "a second finalize with a new key is ALREADY_FINALIZED",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-10",
+        "FR-051"
+      ],
+      "label": "audit decisions record actor, role, time, reason, prior and new state for every step",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-10",
+        "FR-043"
+      ],
+      "label": "the closure decision cites the check run and its source events",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-054",
+        "§8.3"
+      ],
+      "label": "export bundle contains no raw UIDs",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-002",
+        "FR-054"
+      ],
+      "label": "export is labeled synthetic and carries the safety boundary",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-054",
+        "FR-053"
+      ],
+      "label": "transfer export says equipment NOT verified for open work",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-054"
+      ],
+      "label": "verified asset is labeled documentary, not a safety certification",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-054",
+        "HANDOFF-hmac"
+      ],
+      "label": "actors are pseudonymous role#hmac labels, stable within one bundle, unlinkable across bundles",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-11",
+        "P-006",
+        "P-016",
+        "FR-044"
+      ],
+      "label": "later FAIL test at 16:40 => FAIL / NEEDS_REVIEW",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-11",
+        "P-016",
+        "FR-044"
+      ],
+      "label": "old PASS check run and the prior verification are kept; the verification is no longer current",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-11",
+        "finding-6"
+      ],
+      "label": "the open handover summary is refreshed: no longer all-pass, FACP-02 outstanding",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-11",
+        "I-01"
+      ],
+      "label": "the finalized handover keeps its closure record",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-11",
+        "FR-054",
+        "FR-044"
+      ],
+      "label": "export after D-11: FACP-02 NOT VERIFIED, earlier verification shown as not current",
+      "pass": true
+    },
+    {
+      "ids": [
+        "D-04",
+        "START_HERE-2",
+        "seed"
+      ],
+      "label": "FACP02_DISCREPANCY: FACP-02 NEEDS_REVIEW/FAIL, GEN-01 ELIGIBLE/PASS, DOOR-04 CLAIMED_RESTORED/UNKNOWN",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§16.1",
+        "FR-002"
+      ],
+      "label": "preset seeds evt_claim (16:12) and evt_inspection (16:18, bypass ON), both synthetic",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§13.5",
+        "§8.3"
+      ],
+      "label": "requestDemoReset BASELINE restores the exact starting projections and removes session data",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§13.5"
+      ],
+      "label": "requestDemoReset FACP02_DISCREPANCY is deterministic (same projections, same seed recordHash)",
+      "pass": true
+    }
+  ]
+}

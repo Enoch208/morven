@@ -1,5 +1,5 @@
 {
-  "runId": "rules_2026-11-23",
+  "runId": "rules_2026-11-28",
   "datasetVersion": "synthetic-50-v1",
   "hardware": "Intel(R) Core(TM) i7-10875H CPU @ 2.30GHz · linux 6.18.33.2-microsoft-standard-WSL2 · Node v26.13.1",
   "browser": null,
@@ -53,7 +53,7 @@
   },
   "mismatches": [],
   "evaluatedAt": "2026-11-28T12:00:00+01:00",
-  "measuredAt": "2026-11-23T21:58:33.839Z",
+  "measuredAt": "2026-11-28T17:52:14.611Z",
   "limitations": [
     "No real-world facility validation; all 50 cases are synthetic and fictional.",
     "Measures the deterministic rule engine on labeled canonical events only; AI extraction (ON_DEVICE / IN_CLOUD) is not measured in this run.",
