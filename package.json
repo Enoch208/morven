@@ -1,7 +1,7 @@
 {
   "name": "morven",
   "private": true,
-  "description": "MORVEN \u2014 The Operational Truth Engine (backend workspace)",
+  "description": "MORVEN — The Operational Truth Engine (backend workspace)",
   "license": "MIT",
   "packageManager": "pnpm@12.21.0",
   "engines": {
@@ -12,7 +12,7 @@
     "test": "vitest run",
     "test:unit": "vitest run tests/unit packages",
     "test:rules": "firebase emulators:exec --only firestore --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/rules\"",
-    "test:integration": "firebase emulators:exec --only firestore --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/integration/backend-flow tests/integration/review-findings\" && pnpm build && firebase emulators:exec --only functions,firestore --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/integration/trigger\"",
+    "test:integration": "firebase emulators:exec --only firestore --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/integration/backend-flow tests/integration/review-findings tests/integration/http-api\" && pnpm build && firebase emulators:exec --only functions,firestore --project demo-morven \"vitest run --config vitest.emulator.config.ts tests/integration/trigger\"",
     "eval:rules": "tsx packages/eval/src/cli.ts",
     "build": "pnpm --filter @morven/functions build",
     "check": "pnpm typecheck && pnpm test:unit && pnpm eval:rules",
@@ -28,6 +28,7 @@
     "firebase-tools": "15.37.0",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
-    "vitest": "3.2.7"
+    "vitest": "3.2.7",
+    "zod": "3.25.76"
   }
 }
