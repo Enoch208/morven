@@ -10,7 +10,7 @@ pnpm web:dev                  # http://localhost:3000
 pnpm web:build                # static export in apps/web/out
 pnpm web:e2e                  # Playwright: D-01..D-11 + offline, against the LIVE backend
 E2E_BASE_URL=https://morven-web.vercel.app pnpm web:e2e   # same, against the deployment
-pnpm --filter @morven/web deploy                          # build, package, vercel deploy --prebuilt --prod
+pnpm --filter @morven/web run deploy                      # build, package, npx vercel deploy --prebuilt --prod (`run` is required: `deploy` alone is a built-in pnpm command)
 ```
 
 - Built with webpack (`next build --webpack`): the shared packages use `./x.js` imports of `.ts`

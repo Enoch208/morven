@@ -8,7 +8,7 @@
     "build": "next build --webpack",
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
-    "deploy": "next build --webpack && node scripts/vercel-output.mjs && vercel deploy --prebuilt --prod --yes"
+    "deploy": "next build --webpack && node scripts/vercel-output.mjs && npx vercel deploy --prebuilt --prod --yes"
   },
   "dependencies": {
     "@morven/domain": "workspace:*",

@@ -73,7 +73,7 @@ Setting them in the Vercel dashboard has no effect on a prebuilt deploy.
 Put them in `apps/web/.env.local` (git-ignored), then:
 
 ```bash
-pnpm --filter @morven/web deploy   # next build → scripts/vercel-output.mjs → vercel deploy --prebuilt --prod
+pnpm --filter @morven/web run deploy   # next build → scripts/vercel-output.mjs → npx vercel deploy --prebuilt --prod
 ```
 
 ## 4. Moving to a new domain or project
