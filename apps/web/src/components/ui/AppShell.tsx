@@ -26,9 +26,9 @@ const TABS: NavKey[] = ['overview', 'handover', 'capture', 'review', 'assets'];
  * AppShell (A-01): ink synthetic-data strip → paper nav → page. Below 768px the links move
  * to a bottom tab bar and Diagnostics lives in the role menu (passed in `end`).
  */
-export function AppShell({ current, synthetic = true, offline = false, end, children }: { current: NavKey | null; synthetic?: boolean; offline?: boolean; end?: ReactNode; children: ReactNode }) {
+export function AppShell({ current, synthetic = true, offline = false, end, children, variant = 'site' }: { current: NavKey | null; synthetic?: boolean; offline?: boolean; end?: ReactNode; children: ReactNode; variant?: 'site' | 'app' }) {
   return (
-    <div className="mv-shell">
+    <div className={`mv-shell mv-shell--${variant}`}>
       <a className="mv-skip" href="#main">Skip to content</a>
       {synthetic ? (
         <div className="mv-strip" role="note">

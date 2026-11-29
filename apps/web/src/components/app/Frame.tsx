@@ -129,6 +129,7 @@ export function Frame({ current, children }: { current: NavKey | null; children:
   return (
     <Announce.Provider value={announce}>
       <AppShell
+        variant="app"
         current={current}
         synthetic={s.org?.synthetic !== false}
         offline={!s.online}

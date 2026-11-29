@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, PassIcon } from '@/components/ui';
 import { useActions, useAsset, useAssetEvents, useHandovers, useVerifications } from '@/lib/data';
 import { roleWords } from '@/lib/format';
@@ -71,22 +71,40 @@ export function GuideDock() {
   useEffect(() => { if (!loading && count > 0) announce(`Guide: ${count} of ${GUIDE_STEPS.length} steps done.`); }, [count, loading, announce]);
 
   const toggle = (v: boolean) => { setOpen(v); localStorage.setItem(GUIDE_OPEN_KEY, v ? '1' : '0'); };
+  const [expanded, setExpanded] = useState(false);
+  const ref = useRef<HTMLElement | null>(null);
+
+  // Publish the dock's height so app screens can pad their bottom and never sit under it.
+  useEffect(() => {
+    const el = ref.current;
+    const root = document.documentElement;
+    if (!el) { root.style.removeProperty('--guide-dock-h'); return; }
+    const set = () => root.style.setProperty('--guide-dock-h', `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => { ro.disconnect(); root.style.removeProperty('--guide-dock-h'); };
+  }, [open, expanded, loading, idx, allDone]);
 
   if (!open) {
     return (
-      <button type="button" className="mv-guide-pill" onClick={() => toggle(true)} aria-expanded="false" aria-controls="mv-guide">
+      <button ref={(n) => { ref.current = n; }} type="button" className="mv-guide-pill" onClick={() => toggle(true)} aria-expanded="false" aria-controls="mv-guide">
         <span className="mv-guide-pill__dot" aria-hidden="true" />Guided demo · {loading ? 'checking…' : allDone ? 'complete' : `step ${firstOpen + 1} of ${GUIDE_STEPS.length}`}
       </button>
     );
   }
 
   const wrongRole = role !== step.role;
+  const action = allDone && viewing === null ? <Button size="sm" href="/demo/#start">Start over</Button>
+    : wrongRole && !done[idx] ? (
+      <Button variant="primary" size="sm" busy={busy} onClick={async () => {
+        setBusy(true);
+        try { await switchRole(step.role); announce(`You are now acting as ${roleWords(step.role)}.`); } finally { setBusy(false); }
+      }}>Switch to {roleWords(step.role)}</Button>
+    ) : <Button variant={done[idx] ? 'secondary' : 'primary'} size="sm" href={step.href}>{step.cta}</Button>;
+
   return (
-    <aside className="mv-guide-dock" id="mv-guide" aria-label="Guided demo">
-      <div className="mv-guide-dock__head">
-        <span className="mv-label"><span className="mv-label__index">[{String(count).padStart(2, '0')}/{String(GUIDE_STEPS.length).padStart(2, '0')}]</span>Guided demo</span>
-        <button type="button" className="mv-guide-dock__close" onClick={() => toggle(false)} aria-label="Minimise the guide">–</button>
-      </div>
+    <aside ref={(n) => { ref.current = n; }} className={`mv-guide-dock${expanded ? ' is-expanded' : ''}`} id="mv-guide" aria-label="Guided demo">
       <ol className="mv-guide-dock__bar" aria-label={`${count} of ${GUIDE_STEPS.length} steps done`}>
         {GUIDE_STEPS.map((s, i) => (
           <li key={s.id}>
@@ -94,35 +112,40 @@ export function GuideDock() {
           </li>
         ))}
       </ol>
-      {loading ? (
-        <div className="mv-guide-dock__body" aria-busy="true"><p className="mv-guide-dock__why">Checking your progress…</p></div>
-      ) : allDone && viewing === null ? (
-        <div className="mv-guide-dock__body">
-          <p className="mv-guide-dock__title"><PassIcon />You’ve seen the whole loop.</p>
-          <p className="mv-guide-dock__why">A claim was challenged by evidence, handed over as open work, fixed with real records, verified by a person, closed, and reopened by a new failure, with every step kept.</p>
-          <p className="mv-guide-dock__how">Extras: try <Link href="/capture/?asset=FACP-02">on-device AI in Capture</Link>, capture a note with your network off, or run <Link href="/assets/FACP-02/#reconcile">cloud reconciliation</Link>.</p>
-          <Button size="sm" href="/demo/#start">Start over</Button>
+      <div className="mv-guide-dock__row">
+        {loading ? (
+          <p className="mv-guide-dock__why" aria-busy="true">Checking your progress…</p>
+        ) : (
+          <div className="mv-guide-dock__lead">
+            <p className="mv-guide-dock__meta">{allDone && viewing === null ? 'Guided demo · complete' : `Step ${step.id} of ${GUIDE_STEPS.length} · act as ${roleWords(step.role)}${done[idx] ? ' · done' : ''}`}</p>
+            <p className="mv-guide-dock__title">{(allDone && viewing === null) || done[idx] ? <PassIcon /> : null}{allDone && viewing === null ? 'You’ve seen the whole loop.' : step.title}</p>
+          </div>
+        )}
+        <div className="mv-guide-dock__actions">
+          {!loading ? action : null}
+          <button type="button" className="mv-guide-dock__icon" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} aria-controls="mv-guide-more" aria-label={expanded ? 'Hide step details' : 'Show step details'}>{expanded ? '▾' : '▴'}</button>
+          <button type="button" className="mv-guide-dock__icon" onClick={() => toggle(false)} aria-label="Minimise the guide">–</button>
         </div>
-      ) : (
-        <div className="mv-guide-dock__body">
-          <p className="mv-guide-dock__meta">Step {step.id} of {GUIDE_STEPS.length} · act as {roleWords(step.role)}{done[idx] ? ' · done' : ''}</p>
-          <p className="mv-guide-dock__title">{done[idx] ? <PassIcon /> : null}{step.title}</p>
-          <p className="mv-guide-dock__why">{step.why}</p>
-          <p className="mv-guide-dock__how"><b>Do this:</b> {step.how}</p>
+      </div>
+      {expanded && !loading ? (
+        <div className="mv-guide-dock__more" id="mv-guide-more">
+          {allDone && viewing === null ? (
+            <>
+              <p className="mv-guide-dock__why">A claim was challenged by evidence, handed over as open work, fixed with real records, verified by a person, closed, and reopened by a new failure, with every step kept.</p>
+              <p className="mv-guide-dock__how">Extras: try <Link href="/capture/?asset=FACP-02">on-device AI in Capture</Link>, capture a note with your network off, or run <Link href="/assets/FACP-02/#reconcile">cloud reconciliation</Link>.</p>
+            </>
+          ) : (
+            <>
+              <p className="mv-guide-dock__why">{step.why}</p>
+              <p className="mv-guide-dock__how"><b>Do this:</b> {step.how}</p>
+            </>
+          )}
           <div className="mv-row">
-            {wrongRole && !done[idx] ? (
-              <Button variant="primary" size="sm" busy={busy} onClick={async () => {
-                setBusy(true);
-                try { await switchRole(step.role); announce(`You are now acting as ${roleWords(step.role)}.`); } finally { setBusy(false); }
-              }}>Switch to {roleWords(step.role)}</Button>
-            ) : (
-              <Button variant={done[idx] ? 'secondary' : 'primary'} size="sm" href={step.href}>{step.cta}</Button>
-            )}
             {idx > 0 ? <Button variant="ghost" size="sm" arrow={false} onClick={() => setViewing(idx - 1)}>Back</Button> : null}
             {idx < GUIDE_STEPS.length - 1 ? <Button variant="ghost" size="sm" arrow={false} onClick={() => setViewing(idx + 1)}>Next</Button> : null}
           </div>
         </div>
-      )}
+      ) : null}
     </aside>
   );
 }
