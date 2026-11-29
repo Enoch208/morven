@@ -14,6 +14,7 @@
     "@morven/policy": "workspace:*",
     "@tabler/icons-react": "3.53.0",
     "dexie": "4.4.7",
+    "dexie-react-hooks": "4.4.0",
     "firebase": "12.19.0",
     "next": "16.4.6",
     "react": "19.3.1",
