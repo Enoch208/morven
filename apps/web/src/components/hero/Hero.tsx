@@ -14,7 +14,7 @@ export function Hero({ pill, pillStrong, lead, accent, tail, sub, actions }: {
 }) {
   return (
     <section className="mv-hero" aria-labelledby="hero-h" data-pixels-root>
-      <PixelField />
+      <PixelField tone="ink" tight count={16} />
       <div className="mv-hero__inner">
         <p className="mv-hero__pill" data-pixels-avoid><span className="mv-hero__dot" aria-hidden="true" /><span className="mv-hero__pill-part">{pill}</span>{pillStrong ? <b className="mv-hero__pill-part">{pillStrong}</b> : null}</p>
         <h1 className="mv-hero__title" id="hero-h" data-pixels-avoid>{lead} <span className="mv-hero__accent">{accent}</span> {tail}</h1>

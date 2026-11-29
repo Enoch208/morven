@@ -58,3 +58,18 @@ export function BoardPane() {
     </figure>
   );
 }
+
+/** The product's rules as a hairline row under the board (replaces the principles bento). */
+export function BoardNotes() {
+  const notes = [
+    { t: 'AI never approves.', b: 'Models suggest claims. A fixed policy decides, and a named person verifies.' },
+    { t: 'Observed is not recorded.', b: 'A late upload of an old photo can’t overturn a later test. Untrusted times stay unknown.' },
+    { t: 'Offline first.', b: 'Notes save on the device and upload exactly once. Nothing says “recorded” before the server does.' },
+    { t: 'Every decision is kept.', b: 'Who, in what role, when, on which evidence. Corrections supersede; nothing is deleted.' },
+  ];
+  return (
+    <ul className="mv-notes">
+      {notes.map((n) => <li key={n.t} className="mv-notes__item"><b>{n.t}</b> {n.b}</li>)}
+    </ul>
+  );
+}

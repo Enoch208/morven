@@ -29,7 +29,7 @@ function Axis({ marks }: { marks: { t: string; x: number; tone: 'claim' | 'fail'
 
 const STEPS: Step[] = [
   {
-    id: '01', title: 'Capture', body: 'A technician writes what they saw. The note is kept verbatim and saved on the device first, even offline.',
+    id: '01', title: 'Claim', body: 'At 16:12 a technician writes “FACP-02 Zone 3 fault cleared, ready for handover.” The note is kept verbatim, saved on the device first, even offline.',
     pane: (
       <div className="mv-card mv-hiw__card">
         <p className="mv-card__meta">FACP-02 · observed 16:12 · WAT</p>
@@ -40,7 +40,7 @@ const STEPS: Step[] = [
     ),
   },
   {
-    id: '02', title: 'Check', body: 'A deterministic policy compares the claim with every later record. A claim alone never passes.',
+    id: '02', title: 'Check', body: 'At 16:18 an inspection found the bypass still ON and no test recorded. The fire-panel rule needs both, so FACP-02 is flagged. A claim alone never passes.',
     pane: (
       <div className="mv-card mv-hiw__card">
         <p className="mv-card__meta">FIRE_PANEL_RESTORE v1 · FACP-02</p>
@@ -52,7 +52,7 @@ const STEPS: Step[] = [
     ),
   },
   {
-    id: '03', title: 'Resolve', body: 'New evidence re-runs the check. A named shift lead records documentary verification, citing the records.',
+    id: '03', title: 'Verify', body: 'New evidence re-runs the check. Software never marks equipment verified: a named shift lead confirms the records and cites them.',
     pane: (
       <div className="mv-card mv-hiw__card">
         <p className="mv-card__meta">FACP-02 · revision 4</p>
@@ -63,7 +63,7 @@ const STEPS: Step[] = [
     ),
   },
   {
-    id: '04', title: 'Hand over', body: 'Open work is transferred to a named owner, or the handover closes verified. The two never look alike.',
+    id: '04', title: 'Hand over', body: 'The next shift signs for open work, or closes the handover once it’s proven. Nothing is shown as safer than the records say.',
     pane: (
       <div className="mv-hiw__outcomes">
         <div className="mv-outcome mv-outcome--transfer">

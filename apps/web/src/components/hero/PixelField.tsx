@@ -7,7 +7,7 @@ import { useEffect, useRef } from 'react';
  * (--cobalt-500), with a blurred copy for glow. Decorative only: aria-hidden, paused when
  * off-screen or the tab is hidden, and a single still frame under prefers-reduced-motion.
  */
-export function PixelField({ pitch = 13, cell = 10, className, count = 26 }: { pitch?: number; cell?: number; className?: string; count?: number }) {
+export function PixelField({ pitch = 13, cell = 10, className, count = 26, tone = 'paper', tight = false }: { pitch?: number; cell?: number; className?: string; count?: number; tone?: 'paper' | 'ink'; tight?: boolean }) {
   const main = useRef<HTMLCanvasElement>(null);
   const glow = useRef<HTMLCanvasElement>(null);
 
@@ -17,9 +17,18 @@ export function PixelField({ pitch = 13, cell = 10, className, count = 26 }: { p
     const ctx = c.getContext('2d')!;
     const gtx = g.getContext('2d')!;
     const css = getComputedStyle(document.documentElement);
-    const hex = (css.getPropertyValue('--cobalt-500').trim() || '#5b7cff').replace('#', '');
-    const [R, G, B] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    const paper = (css.getPropertyValue('--paper').trim() || '#ffffff');
+    // Colours come from design-system tokens. On ink, brighter cells shift toward cobalt-on-ink
+    // and the hottest cores get a panel-text centre, so clusters read as glowing circuitry.
+    const rgb = (name: string, fallback: string) => {
+      const hex = (css.getPropertyValue(name).trim() || fallback).replace('#', '');
+      return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+    };
+    const ink = tone === 'ink';
+    // Ink tone uses the hero-only glow tokens (dodger blue); paper tone keeps cobalt.
+    const [R, G, B] = ink ? rgb('--glow-500', '#1e90ff') : rgb('--cobalt-500', '#5b7cff');
+    const [HR, HG, HB] = ink ? rgb('--glow-300', '#6cb6ff') : [R, G, B];
+    const [CR, CG, CB] = ink ? rgb('--panel-text', '#f2f2f0') : [R, G, B];
+    const paper = (css.getPropertyValue(ink ? '--ink' : '--paper').trim() || (ink ? '#0b0b0d' : '#ffffff'));
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let w = 0, h = 0, cols = 0, rows = 0, dpr = 1;
@@ -46,7 +55,7 @@ export function PixelField({ pitch = 13, cell = 10, className, count = 26 }: { p
       const ay = (gy + 0.15 + rnd() * 0.7) / gridRows;
       return {
         ax, ay, x: ax, y: ay, home: { x: ax, y: ay, j: rnd() }, wander: 0.05 + rnd() * 0.05, ws: 0.08 + rnd() * 0.12, wp: rnd() * 6.28,
-        size: 0.045 + rnd() * 0.05, ph: rnd() * 6.28, sp: 0.3 + rnd() * 0.7,
+        size: tight ? 0.03 + rnd() * 0.035 : 0.045 + rnd() * 0.05, ph: rnd() * 6.28, sp: 0.3 + rnd() * 0.7,
         subs: Array.from({ length: 3 + Math.floor(rnd() * 4) }, () => ({ ox: (rnd() - 0.5) * 2, oy: (rnd() - 0.5) * 2, r: 0.4 + rnd() * 0.8, w: 0.2 + rnd() * 0.6, ph: rnd() * 6.28 })),
       };
     });
@@ -113,15 +122,16 @@ export function PixelField({ pitch = 13, cell = 10, className, count = 26 }: { p
           v *= damp(x + cell / 2, y + cell / 2);
           const q = Math.floor(v * 5) / 5;
           row[i] = q;
-          if (q < 0.4) continue;
-          const a = Math.min(1, (q - 0.3) * 1.4);
-          ctx.fillStyle = `rgba(${R},${G},${B},${a.toFixed(3)})`;
+          if (q < (tight ? 0.45 : 0.4)) continue;
+          const a = Math.min(1, (q - 0.3) * (ink ? 1.8 : 1.4));
+          const hot = ink && q >= 0.6;
+          ctx.fillStyle = hot ? `rgba(${HR},${HG},${HB},${a.toFixed(3)})` : `rgba(${R},${G},${B},${a.toFixed(3)})`;
           ctx.fillRect(x, y, cell, cell);
-          if (q >= 0.8) { ctx.fillStyle = paper; ctx.fillRect(x + 2.5, y + 2.5, cell - 5, cell - 5); ctx.fillStyle = `rgba(${R},${G},${B},1)`; ctx.fillRect(x + 4, y + 4, cell - 8, cell - 8); }
+          if (q >= 0.8) { ctx.fillStyle = paper; ctx.fillRect(x + 2.5, y + 2.5, cell - 5, cell - 5); ctx.fillStyle = ink ? `rgba(${CR},${CG},${CB},1)` : `rgba(${R},${G},${B},1)`; ctx.fillRect(x + 4, y + 4, cell - 8, cell - 8); }
         }
       }
       // Circuit traces between lit neighbours, chosen by a stable hash.
-      ctx.strokeStyle = `rgba(${R},${G},${B},0.55)`;
+      ctx.strokeStyle = ink ? `rgba(${HR},${HG},${HB},0.8)` : `rgba(${R},${G},${B},0.55)`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) {
@@ -159,10 +169,10 @@ export function PixelField({ pitch = 13, cell = 10, className, count = 26 }: { p
     ro.observe(c);
     if (!reduced) raf = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); };
-  }, [pitch, cell, count]);
+  }, [pitch, cell, count, tone, tight]);
 
   return (
-    <div className={`mv-pixels ${className ?? ''}`} aria-hidden="true">
+    <div className={`mv-pixels mv-pixels--${tone} ${className ?? ''}`} aria-hidden="true">
       <canvas ref={glow} className="mv-pixels__glow" />
       <canvas ref={main} className="mv-pixels__main" />
     </div>
