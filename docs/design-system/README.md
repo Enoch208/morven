@@ -55,6 +55,7 @@ The palette is **white paper, ink, cobalt**, plus three status families. Colour 
 | Lines | `line`, `line-strong`, `line-control` | Hairlines are decorative; controls need `line-control` (3:1). |
 | Accent | `cobalt-500` (fills), `cobalt-600` (text), `cobalt-on-ink` | `cobalt-500` is never text on paper. One accent per view. |
 | Panels | `panel`, `panel-line`, `panel-text`, `panel-muted` | Ink panels hold conflicts and diagnostics. Status uses the `*-on-panel` tokens. |
+| Hero glow | `glow-500`, `glow-300` | Dodger blue, used **only** by the animated pixel field in the homepage hero, on an `ink` ground. Never text, controls or status; cobalt stays the interaction accent. |
 | Status | `fail-*`, `unknown-*`, `pass-*`, `na-*` | Each status has `-bg`, `-line`, `-text` (chips) and `-solid` (marks on paper). |
 
 **Status is never colour alone.** Every status carries an icon *and* a word: ✕ Fail, ? Unknown, ✓ Pass, – Not applicable. Tested in grayscale.
@@ -94,7 +95,7 @@ Every page section opens with the Conduit-style label: a 6px cobalt square, the 
 - **Radius:** controls `radius-md` (8px), cards and panels `radius-lg` (14px), mono tags `radius-xs` (4px), the arrow square `radius-sm` (6px). No pill buttons.
 - **Cards:** `paper-raised` + 1px `line` + `shadow-card`. Rows inside a card are separated by hairlines, not nested cards.
 - **Ink panels** (`panel`) have no shadow and no border. They are reserved for conflicts and diagnostics, so they always mean "look here".
-- No gradients, no glows, no glassmorphism, no left-border accent cards.
+- No gradients, no glows, no glassmorphism, no left-border accent cards. Two deliberate exceptions: the homepage hero's animated pixel field (`glow-*` on `ink`) and the footer wordmark's vertical fade.
 
 ### Motion
 
