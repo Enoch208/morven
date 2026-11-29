@@ -12,7 +12,8 @@ export function HybridFlow() {
   );
   const flows = [
     'M190 70 C 260 70, 260 150, 330 150',
-    'M190 230 C 260 230, 260 150, 330 150',
+    'M190 230 L 214 230',
+    'M290 230 C 312 230, 308 150, 330 150',
     'M530 150 L 600 150',
     'M800 150 C 860 150, 860 70, 920 70',
     'M800 150 C 860 150, 860 230, 920 230',
@@ -26,9 +27,11 @@ export function HybridFlow() {
             <path d={d} fill="none" stroke="var(--cobalt-500)" strokeWidth="1.5" className="mv-flow__dash" style={{ animationDelay: `${i * 0.35}s` }} />
           </g>
         ))}
-        <g transform="translate(222 176)">
-          <rect width="72" height="22" rx="4" fill="var(--paper)" stroke="var(--line-control)" />
-          <text x="36" y="15" textAnchor="middle" fontSize="9" fontFamily="var(--font-mono)" fill="var(--ink-secondary)">CONSENT</text>
+        <g transform="translate(214 218)">
+          <rect width="76" height="24" rx="5" fill="var(--paper)" stroke="var(--cobalt-500)" strokeWidth="1.5" />
+          <rect x="10" y="10" width="9" height="7" rx="1.5" fill="none" stroke="var(--cobalt-600)" strokeWidth="1.3" />
+          <path d="M12 10 v-2.2 a2.5 2.5 0 0 1 5 0 v2.2" fill="none" stroke="var(--cobalt-600)" strokeWidth="1.3" />
+          <text x="47" y="16" textAnchor="middle" fontSize="9" fontFamily="var(--font-mono)" fill="var(--cobalt-600)">CONSENT</text>
         </g>
         {node(10, 39, 180, 'On-device model', 'ONLY_ON_DEVICE · default', true)}
         {node(10, 199, 180, 'Cloud model', 'ONLY_IN_CLOUD')}
