@@ -93,18 +93,16 @@ export function HowItWorks() {
   const icons = [<UnknownIcon key="u" />, <FailIcon key="f" />, <VerifiedIcon key="v" />, <TransferIcon key="t" />];
   return (
     <div className="mv-hiw">
-      <ol className="mv-hiw__steps" role="tablist" aria-label="How MORVEN works" aria-orientation="vertical">
+      <div className="mv-hiw__steps" role="tablist" aria-label="How MORVEN works" aria-orientation="vertical">
         {STEPS.map((s, i) => (
-          <li key={s.id}>
-            <button type="button" role="tab" id={`hiw-tab-${i}`} aria-selected={i === active} aria-controls="hiw-pane"
-              className={`mv-hiw__step${i === active ? ' is-active' : ''}`} onClick={() => { setActive(i); setPaused(true); }}>
-              <span className="mv-hiw__num">{s.id} · {s.title}</span>
-              <span className="mv-hiw__title">{icons[i]}{s.title}</span>
-              {i === active ? <span className="mv-hiw__body">{s.body}</span> : null}
-            </button>
-          </li>
+          <button key={s.id} type="button" role="tab" id={`hiw-tab-${i}`} aria-selected={i === active} aria-controls="hiw-pane"
+            className={`mv-hiw__step${i === active ? ' is-active' : ''}`} onClick={() => { setActive(i); setPaused(true); }}>
+            <span className="mv-hiw__num">{s.id} · {s.title}</span>
+            <span className="mv-hiw__title">{icons[i]}{s.title}</span>
+            {i === active ? <span className="mv-hiw__body">{s.body}</span> : null}
+          </button>
         ))}
-      </ol>
+      </div>
       <div className="mv-hiw__pane" id="hiw-pane" role="tabpanel" aria-labelledby={`hiw-tab-${active}`} aria-live="polite">
         <div key={active} className="mv-hiw__stage">{STEPS[active]!.pane}</div>
       </div>

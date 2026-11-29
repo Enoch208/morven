@@ -6,7 +6,7 @@ import '@/styles/app.css';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: 'MORVEN — The Operational Truth Engine',
+  title: 'Morven',
   description: 'Evidence-backed shift handovers. Synthetic demo data. Documentary review only.',
 };
 

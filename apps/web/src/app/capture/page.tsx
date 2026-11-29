@@ -39,12 +39,13 @@ function CaptureForm() {
   const [ceId, setCeId] = useState(() => newClientEventId());
   const [assetId, setAssetId] = useState(params.get('asset') ?? '');
   const [kind, setKind] = useState<Kind>(KIND_FROM_TYPE[params.get('type') ?? ''] ?? 'NOTE');
-  const [observed, setObserved] = useState('');
-  const [observedTouched, setObservedTouched] = useState(false);
+  // The guided demo pre-fills the canonical evidence via query params (text, observed, bypass, test).
+  const [observed, setObserved] = useState(params.get('observed') ?? '');
+  const [observedTouched, setObservedTouched] = useState(Boolean(params.get('observed')));
   const [timeUnknown, setTimeUnknown] = useState(false);
-  const [text, setText] = useState('');
-  const [bypass, setBypass] = useState<BypassStatus | null>(null);
-  const [testResult, setTestResult] = useState<TestResult | null>(null);
+  const [text, setText] = useState(params.get('text') ?? '');
+  const [bypass, setBypass] = useState<BypassStatus | null>((['ON', 'OFF', 'UNKNOWN'] as const).find((v) => v === params.get('bypass')) ?? null);
+  const [testResult, setTestResult] = useState<TestResult | null>((['PASS', 'FAIL', 'NOT_RUN'] as const).find((v) => v === params.get('test')) ?? null);
   const [procedureId, setProcedureId] = useState('');
   const [supersedes, setSupersedes] = useState('');
   const [claims, setClaims] = useState<CandidateClaimV1[]>([]);
@@ -80,6 +81,7 @@ function CaptureForm() {
   function validate(forSubmit: boolean) {
     const e: Record<string, string> = {};
     if (!assetId) e.asset = 'Choose the asset this record is about.';
+    if (forSubmit && (kind === 'INSPECTION' || kind === 'TEST') && assetId && !policy.data) e.structured = 'Still loading this asset’s policy. Try again in a moment.';
     if (!text.trim()) e.text = 'Write what you observed before submitting.';
     if (text.length > LIMITS.originalTextMax) e.text = `Keep the note under ${LIMITS.originalTextMax} characters.`;
     if (!timeUnknown && !observedIso) e.observed = 'Use the form YYYY-MM-DD HH:MM, or tick “Time unknown”.';
@@ -133,6 +135,7 @@ function CaptureForm() {
     <div className="mv-page">
       <section className="mv-section">
         <SectionLabel index={1} title="Capture" as="h1" heading="Record what you observed." intro="Your note is kept verbatim. It is saved on this device first, then sent when you are online. Nothing is “recorded” until the server accepts it." />
+        {params.get('text') ? <p className="mv-info mv-prefill" role="status">Filled in by the guided demo. Check it, then press <b>Submit evidence</b>.</p> : null}
         <div className="mv-capture">
           <form className="mv-card mv-stack mv-capture__form" noValidate onSubmit={(e) => e.preventDefault()} aria-describedby="cap-status">
             <Field label="Asset" error={errors.asset}>{(p) => (
@@ -210,7 +213,7 @@ function CaptureForm() {
                     if (!validate(false)) return;
                     await persist(); setMsg('Saved on this device. Not yet shared.'); announce('Draft saved on this device.');
                   }}>Save draft</Button>
-                  <Button variant="primary" disabledReason={!role ? 'Waiting for your role.' : null} onClick={async () => {
+                  <Button variant="primary" disabledReason={!role ? 'Waiting for your role.' : (kind === 'INSPECTION' || kind === 'TEST') && assetId && !policy.data ? 'Loading this asset’s policy…' : null} onClick={async () => {
                     if (!validate(true) || !session) return;
                     await persist();
                     await queueDraft(ceId);
@@ -257,6 +260,12 @@ function CaptureForm() {
   );
 }
 
+/** Remount the form whenever the query changes, so each pre-filled guide link starts a fresh draft. */
+function KeyedCaptureForm() {
+  const params = useSearchParams();
+  return <CaptureForm key={params.toString()} />;
+}
+
 export default function CapturePage() {
-  return <Frame current="capture"><Suspense fallback={<div className="mv-page"><div className="mv-skeleton" /></div>}><CaptureForm /></Suspense></Frame>;
+  return <Frame current="capture"><Suspense fallback={<div className="mv-page"><div className="mv-skeleton" /></div>}><KeyedCaptureForm /></Suspense></Frame>;
 }

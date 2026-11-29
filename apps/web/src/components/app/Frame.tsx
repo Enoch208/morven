@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { ClaimInferenceSource } from '@morven/domain';
 import { AppShell, Button, NAV, ProvenanceTag, STATUS, SyncState, type NavKey } from '@/components/ui';
+import { GuideDock } from './GuideDock';
 import { SessionGate } from './SessionGate';
 import { CommandError, type DemoRole } from '@/lib/api';
 import { useAssets } from '@/lib/data';
@@ -67,7 +68,7 @@ function LastProvenance() {
     return rows.filter((r) => r.status === 'SUCCEEDED').at(-1) ?? null;
   }, [session?.uid]);
   const src: ClaimInferenceSource | null = last && last.actualSource !== 'NOT_EXECUTED' ? last.actualSource : null;
-  return <Link href="/diagnostics/" aria-label="Last AI inference source, open diagnostics" className="mv-plain-link"><ProvenanceTag source={src} /></Link>;
+  return <Link href="/diagnostics/" className="mv-plain-link"><span className="sr-only">Last AI inference: </span><ProvenanceTag source={src} /><span className="sr-only"> (open diagnostics)</span></Link>;
 }
 
 /** Watches asset states and announces changes ("FACP-02 now Eligible for verification"). */
@@ -135,6 +136,7 @@ export function Frame({ current, children }: { current: NavKey | null; children:
       >
         {s.session ? <StateAnnouncer /> : null}
         {body}
+        {s.ready && s.session && s.member ? <GuideDock /> : null}
       </AppShell>
       <div className="sr-only" role="status" aria-live="polite">{msg}</div>
     </Announce.Provider>
