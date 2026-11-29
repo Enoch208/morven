@@ -1,0 +1,11 @@
+<!-- @dsCard group="Status" height=150 subtitle="Outbox states for each captured record" -->
+<div class="mv-root" style="padding:24px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 24px">
+  <span class="mv-sync mv-sync--local"><span class="mv-sync__dot"></span>On this device only</span>
+  <span class="mv-sync mv-sync--queued"><span class="mv-sync__dot"></span>Waiting to upload</span>
+  <span class="mv-sync mv-sync--uploading"><span class="mv-sync__dot"></span>Sending evidence…</span>
+  <span class="mv-sync mv-sync--stored"><span class="mv-sync__dot"></span>Uploaded; verification pending</span>
+  <span class="mv-sync mv-sync--processed"><span class="mv-sync__dot"></span>Recorded in MORVEN</span>
+  <span class="mv-sync mv-sync--rejected"><span class="mv-sync__dot"></span>Needs attention · MISSING_ATTACHMENT</span>
+</div>
+</div>
