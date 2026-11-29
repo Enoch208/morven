@@ -58,3 +58,6 @@ functions/deploy/
 
 # Web E2E local reports (absolute paths)
 apps/web/e2e/report/
+
+# Visual reference videos (local only)
+docs/vid-ref/

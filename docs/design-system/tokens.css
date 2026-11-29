@@ -3,15 +3,15 @@
 
 :root {
   /* color */
-  --paper: #f6f4ef;
+  --paper: #ffffff;
   --paper-raised: #ffffff;
-  --paper-sunken: #efece5;
+  --paper-sunken: #f4f4f5;
   --ink: #0b0b0d;
-  --ink-secondary: #4a4945;
-  --ink-muted: #6b6a66;
-  --line: #e4e0d7;
-  --line-strong: #dad6cc;
-  --line-control: #8c877c;
+  --ink-secondary: #47474c;
+  --ink-muted: #6b6b72;
+  --line: #e7e7ea;
+  --line-strong: #d9d9de;
+  --line-control: #8a8a91;
   --panel: #141416;
   --panel-line: #26262b;
   --panel-text: #f2f2f0;

@@ -2,7 +2,7 @@
 
 **The Operational Truth Engine.** MORVEN helps maintenance teams hand over work safely between shifts. Technicians record what they observed. MORVEN keeps every record as an unchangeable, source-linked entry. A deterministic policy engine then checks each claim against the evidence, and an asset stays blocked until qualifying evidence exists and a named person verifies it.
 
-This design system borrows its structure from an editorial, technical marketing aesthetic (tight grotesk headlines, mono section labels, hairline cards) and applies it to a working tool: warm paper, black ink and a single cobalt accent. Every visual decision serves one rule. **Never let something look more certain than the records say it is.**
+This design system borrows its structure from an editorial, technical marketing aesthetic (tight grotesk headlines, mono section labels, hairline cards) and applies it to a working tool: a pure white page, black ink and a single cobalt accent. Every visual decision serves one rule. **Never let something look more certain than the records say it is.**
 
 > MORVEN supports documentary review. It does not certify physical equipment safety or replace required human inspections.
 
@@ -46,11 +46,11 @@ Rules:
 
 ### Colour
 
-The palette is **paper, ink, cobalt**, plus three status families. Colour carries meaning only through the status families. Cobalt marks interaction and provenance, never an outcome.
+The palette is **white paper, ink, cobalt**, plus three status families. Colour carries meaning only through the status families. Cobalt marks interaction and provenance, never an outcome.
 
 | Role | Tokens | Rule |
 |---|---|---|
-| Ground | `paper`, `paper-raised`, `paper-sunken` | Page is `paper`, cards `paper-raised`, wells `paper-sunken`. |
+| Ground | `paper`, `paper-raised`, `paper-sunken` | Page is `paper` (pure white), cards `paper-raised` (white, separated by `line` + `shadow-card`), wells `paper-sunken` (neutral grey). |
 | Text | `ink`, `ink-secondary`, `ink-muted` | Three tiers only. `ink-muted` is the floor; nothing lighter for text. |
 | Lines | `line`, `line-strong`, `line-control` | Hairlines are decorative; controls need `line-control` (3:1). |
 | Accent | `cobalt-500` (fills), `cobalt-600` (text), `cobalt-on-ink` | `cobalt-500` is never text on paper. One accent per view. |
