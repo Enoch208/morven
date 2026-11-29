@@ -55,3 +55,6 @@ functions/deploy/
 .vercel/
 .env*
 !.env.example
+
+# Web E2E local reports (absolute paths)
+apps/web/e2e/report/

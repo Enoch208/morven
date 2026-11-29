@@ -1,7 +1,7 @@
 {
   "name": "morven",
   "private": true,
-  "description": "MORVEN — The Operational Truth Engine (backend workspace)",
+  "description": "MORVEN \u2014 The Operational Truth Engine (backend workspace)",
   "license": "MIT",
   "packageManager": "pnpm@12.21.0",
   "engines": {
@@ -19,7 +19,10 @@
     "check": "pnpm typecheck && pnpm test:unit && pnpm eval:rules",
     "eval:export-cases": "tsx packages/eval/src/cli.ts --export-cases",
     "seed:demo": "tsx scripts/seed-demo.mts",
-    "emulators": "pnpm build && firebase emulators:start --project demo-morven"
+    "emulators": "pnpm build && firebase emulators:start --project demo-morven",
+    "web:dev": "pnpm --filter @morven/web dev",
+    "web:build": "pnpm --filter @morven/web build",
+    "web:e2e": "pnpm --filter @morven/web e2e"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "5.0.2",
