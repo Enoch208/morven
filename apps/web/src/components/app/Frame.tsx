@@ -1,10 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { ClaimInferenceSource } from '@morven/domain';
-import { AppShell, Button, ProvenanceTag, STATUS, SyncState, type NavKey } from '@/components/ui';
+import { AppShell, Button, NAV, ProvenanceTag, STATUS, SyncState, type NavKey } from '@/components/ui';
+import { SessionGate } from './SessionGate';
 import { CommandError, type DemoRole } from '@/lib/api';
 import { useAssets } from '@/lib/data';
 import { roleWords } from '@/lib/format';
@@ -94,15 +94,11 @@ function StateAnnouncer() {
  */
 export function Frame({ current, children }: { current: NavKey | null; children: ReactNode }) {
   const s = useSession();
-  const router = useRouter();
   const [msg, setMsg] = useState('');
   const announce = useCallback((m: string) => { setMsg(''); setTimeout(() => setMsg(m), 50); }, []);
   const { pending } = useOutbox();
   useOutboxFlusher();
 
-  useEffect(() => {
-    if (s.ready && !s.session) router.replace('/demo/');
-  }, [s.ready, s.session, router]);
 
   const rejected = pending.filter((d) => d.state === 'REJECTED').length;
   const waiting = pending.length - rejected;
@@ -113,8 +109,10 @@ export function Frame({ current, children }: { current: NavKey | null; children:
       : <SyncState state="PROCESSED" words="Outbox clear" />;
 
   let body: ReactNode = children;
-  if (!s.ready || !s.session) {
+  if (!s.ready) {
     body = <div className="mv-page" aria-busy="true"><div className="mv-skeleton" /><p className="mv-muted">Loading your demo session…</p></div>;
+  } else if (!s.session) {
+    body = <SessionGate screen={NAV.find((n) => n.key === current)?.label ?? 'MORVEN'} />;
   } else if (s.error === 'permission-denied' || (s.ready && s.session && !s.member)) {
     body = (
       <div className="mv-page">

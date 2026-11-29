@@ -14,7 +14,7 @@ function Assets() {
         <SectionLabel index={1} title="Assets" as="h1" heading="Asset register." intro="Each asset is checked against its own pinned policy version. The chip shows the current documentary state." />
         <div className="mv-card mv-card--flush">
           {assets.loading ? <div className="mv-skeleton" /> : assets.error ? <p className="mv-alert">Couldn’t read assets ({assets.error}).</p> :
-            [...assets.data].sort(byAttention).map((a) => <AssetRow key={a.assetId} assetId={a.assetId} name={a.name} criticality={a.criticality} currentState={a.currentState} severity={openSeverity(a)} href={`/assets/${a.assetId}/`} />)}
+            [...assets.data].sort(byAttention).map((a, i) => <AssetRow key={a.assetId} index={i + 1} meta={`${a.policyId} v${a.policyVersion} · ${a.location} · ${a.accountableTeam}`} assetId={a.assetId} name={a.name} criticality={a.criticality} currentState={a.currentState} severity={openSeverity(a)} href={`/assets/${a.assetId}/`} />)}
         </div>
       </section>
     </div>

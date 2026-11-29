@@ -48,7 +48,7 @@ function Check() {
   return (
     <div className="mv-page">
       <section className="mv-section">
-        <SectionLabel index={1} title={`Check · ${assetId}`} as="h1" heading={<>{r.policyId} v{r.policyVersion}</>}
+        <SectionLabel index={1} title={`Check · ${assetId}`} as="h1" quiet heading={<>{r.policyId} v{r.policyVersion}</>}
           intro={<>Evaluated against asset revision {r.evaluatedAgainstAssetRevision} at {dayTime(r.computedAt)}. {explain(r.explanationCode)}</>} />
         <div className="mv-row">
           <StatusChip value={r.outcome} />

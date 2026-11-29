@@ -43,8 +43,8 @@ function Overview() {
       <section className="mv-section" aria-labelledby="ov-assets">
         <SectionLabel index={2} title="Assets" id="ov-assets" heading="Sorted by what blocks handover first." />
         <div className="mv-card mv-card--flush">
-          {loading ? <div className="mv-skeleton" /> : list.length === 0 ? <p className="mv-empty">No assets in this organisation.</p> : list.map((a) => (
-            <AssetRow key={a.assetId} assetId={a.assetId} name={a.name} criticality={a.criticality} currentState={a.currentState} severity={openSeverity(a)} href={`/assets/${a.assetId}/`} />
+          {loading ? <div className="mv-skeleton" /> : list.length === 0 ? <p className="mv-empty">No assets in this organisation.</p> : list.map((a, i) => (
+            <AssetRow key={a.assetId} index={i + 1} meta={`${a.policyId} v${a.policyVersion} · ${a.location}`} assetId={a.assetId} name={a.name} criticality={a.criticality} currentState={a.currentState} severity={openSeverity(a)} href={`/assets/${a.assetId}/`} />
           ))}
         </div>
         {list.some(checkPending) ? <p className="mv-note" role="status">A check is still being computed for {list.filter(checkPending).map((a) => a.assetId).join(', ')}. The state shown may change.</p> : null}

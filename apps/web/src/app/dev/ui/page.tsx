@@ -13,7 +13,7 @@ export default function DevUi() {
     <AppShell current="overview" end={<><SyncState state="QUEUED" words="2 queued" /><ProvenanceTag source={null} /><Button size="sm">Shift lead ▾</Button></>}>
       <div className="mv-page">
         <section className="mv-section">
-          <SectionLabel index={1} title="Buttons" heading="Button" as="h1" />
+          <SectionLabel index={1} title="Buttons" heading="Button" as="h1" quiet />
           <div className="mv-row">
             <Button variant="primary">Record verification</Button>
             <Button variant="secondary">Request clarification</Button>

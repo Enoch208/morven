@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { IconArrowsExchange, IconBox, IconCamera, IconHome, IconListCheck } from '@tabler/icons-react';
-import { OfflineIcon } from './icons';
+import { ArrowIcon, OfflineIcon } from './icons';
 
 export type NavKey = 'overview' | 'handover' | 'assets' | 'capture' | 'review' | 'diagnostics';
 export const NAV: { key: NavKey; label: string; href: string }[] = [
@@ -50,6 +50,43 @@ export function AppShell({ current, synthetic = true, offline = false, end, chil
         <div className="mv-nav__end">{end}</div>
       </nav>
       <main id="main" tabIndex={-1} className="mv-main">{children}</main>
+      <footer className="mv-footer">
+        <div className="mv-footer__inner">
+          <div className="mv-footer__top">
+            <div className="mv-footer__cta">
+              <h2 className="mv-footer__title">Let’s check<br />the handover.</h2>
+              <p className="mv-footer__sub">Walk the FACP-02 case from repair claim to verified closure, with every step source-linked and nothing taken on trust.</p>
+              <Link className="mv-btn mv-btn--lg mv-btn--on-ink" href="/demo/#start">Start the demo<span className="mv-btn__arrow"><ArrowIcon /></span></Link>
+            </div>
+            <nav className="mv-footer__cols" aria-label="Footer">
+              <div>
+                <p className="mv-footer__head">Sitemap</p>
+                <ul>
+                  <li><Link href="/demo/" aria-current={current === null ? 'page' : undefined}>Home</Link></li>
+                  {NAV.filter((n) => n.key !== 'diagnostics').map((n) => <li key={n.key}><Link href={n.href} aria-current={current === n.key ? 'page' : undefined}>{n.label}</Link></li>)}
+                </ul>
+              </div>
+              <div>
+                <p className="mv-footer__head">Demo</p>
+                <ul>
+                  <li><Link href="/demo/#guide">Guided scenario</Link></li>
+                  <li><Link href="/demo/#start">Start or reset</Link></li>
+                  <li><Link href="/diagnostics/" aria-current={current === 'diagnostics' ? 'page' : undefined}>Diagnostics</Link></li>
+                </ul>
+              </div>
+              <div>
+                <p className="mv-footer__head">Project</p>
+                <ul>
+                  <li>#BuildHybridAI 2026</li>
+                  <li>Synthetic demo data</li>
+                  <li>Documentary review only</li>
+                </ul>
+              </div>
+            </nav>
+          </div>
+          <p className="mv-footer__mark" aria-hidden="true">Morven</p>
+        </div>
+      </footer>
       <nav className="mv-tabs" aria-label="Primary mobile">
         {TABS.map((k) => {
           const n = NAV.find((x) => x.key === k)!;

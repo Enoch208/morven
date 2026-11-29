@@ -12,6 +12,8 @@ const config: NextConfig = {
   images: { unoptimized: true },
   transpilePackages: ['@morven/domain', '@morven/policy'],
   reactStrictMode: true,
+  // Don't generate AGENTS.md in the app folder.
+  agentRules: false,
   webpack: (cfg) => {
     cfg.resolve = cfg.resolve ?? {};
     cfg.resolve.extensionAlias = { '.js': ['.ts', '.tsx', '.js'] };
