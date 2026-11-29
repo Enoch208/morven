@@ -9,6 +9,9 @@ import { assetState, capture, switchRole } from './helpers';
  */
 test.describe.configure({ mode: 'serial' });
 
+// Keep the guided-demo dock minimised so it never covers the controls this test clicks.
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.setItem('morven.guide.open', '0')); });
+
 test('canonical FACP-02 scenario, D-01…D-11, with the offline path', async ({ page, context }) => {
   const notes: string[] = [];
 
