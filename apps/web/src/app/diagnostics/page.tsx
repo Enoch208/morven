@@ -7,7 +7,7 @@ import { Button, ProvenanceTag, SectionLabel } from '@/components/ui';
 import { localCapability, type CapabilityReport } from '@/lib/ai';
 import { api } from '@/lib/api';
 import { API_BASE, RECAPTCHA_SITE_KEY } from '@/lib/config';
-import { getAppCheckState } from '@/lib/firebase';
+import { probeAppCheck } from '@/lib/firebase';
 import { dayTime } from '@/lib/format';
 import { localDb } from '@/lib/outbox';
 import { useSession } from '@/lib/session';
@@ -32,7 +32,8 @@ function Diagnostics() {
   const lastSync = useLiveQuery(async () => (session ? (await localDb().syncLog.where('clientEventId').anyOf(drafts.map((d) => d.clientEventId)).toArray()).filter((l) => l.to === 'PROCESSED').sort((a, b) => b.at.localeCompare(a.at))[0] ?? null : null), [session?.uid, drafts.length]);
   const consents = useLiveQuery(async () => (session ? await localDb().consentRecords.where('uid').equals(session.uid).count() : 0), [session?.uid]) ?? 0;
   const lastOk = audits.find((a) => a.status === 'SUCCEEDED');
-  const appCheck = !RECAPTCHA_SITE_KEY ? 'Not configured (no reCAPTCHA site key yet; the API is not enforcing it)' : getAppCheckState() === 'ACTIVE' ? 'Active (reCAPTCHA v3)' : getAppCheckState();
+  const [appCheck, setAppCheck] = useState(RECAPTCHA_SITE_KEY ? 'Checking…' : 'Not configured (no reCAPTCHA site key)');
+  useEffect(() => { if (RECAPTCHA_SITE_KEY) void probeAppCheck().then((r) => setAppCheck(`reCAPTCHA Enterprise · ${r}`)); }, []);
 
   return (
     <div className="mv-page">
