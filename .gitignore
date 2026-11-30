@@ -50,3 +50,8 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 functions/deploy/
+
+# Vercel build output (functions/build-vercel.mjs) and local CLI link
+.vercel/
+.env*
+!.env.example

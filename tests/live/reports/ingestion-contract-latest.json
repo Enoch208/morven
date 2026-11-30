@@ -1,0 +1,389 @@
+{
+  "script": "ingestion-contract",
+  "api": "https://morven-api.vercel.app",
+  "run": "20261128_9bda6d",
+  "measuredAt": "2026-11-28T18:08:21.664Z",
+  "passed": 41,
+  "failed": 0,
+  "skipped": 3,
+  "ops": {
+    "api": 43,
+    "sdkReads": 73,
+    "sdkWrites": 60
+  },
+  "createdOrgs": [
+    "demo_ds_75faf24f5821bf4f"
+  ],
+  "finalState": {
+    "demo_ds_75faf24f5821bf4f": "BASELINE (reset)"
+  },
+  "results": [
+    {
+      "ids": [
+        "§11.1"
+      ],
+      "label": "technician stages a well-formed envelope",
+      "pass": true
+    },
+    {
+      "ids": [
+        "P-011",
+        "FR-060",
+        "§11.2"
+      ],
+      "label": "sequential and concurrent replays return the same PROCESSED result",
+      "pass": true
+    },
+    {
+      "ids": [
+        "P-011",
+        "§11.4"
+      ],
+      "label": "replays reuse the check run (no duplicate evaluation effect)",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§11.2",
+        "FR-022"
+      ],
+      "label": "re-staging the same clientEventId (same or different payload) is denied",
+      "pass": true
+    },
+    {
+      "ids": [
+        "P-011",
+        "FR-060",
+        "§17.8 duplicate trigger"
+      ],
+      "label": "four racing first deliveries: one canonical event, revision +1 exactly",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§8.2",
+        "BAD_SCHEMA"
+      ],
+      "label": "ingesting an ID that was never staged is REJECTED (BAD_SCHEMA) and writes nothing",
+      "pass": true
+    },
+    {
+      "ids": [
+        "BAD_SCHEMA",
+        "§8.1"
+      ],
+      "label": "observedAt that is not ISO-8601 => BAD_SCHEMA",
+      "pass": true
+    },
+    {
+      "ids": [
+        "BAD_SCHEMA",
+        "§8.1"
+      ],
+      "label": "a claim with an unknown enum value => BAD_SCHEMA",
+      "pass": true
+    },
+    {
+      "ids": [
+        "INVALID_ASSET",
+        "FR-010"
+      ],
+      "label": "unknown asset => INVALID_ASSET",
+      "pass": true
+    },
+    {
+      "ids": [
+        "INVALID_ASSET",
+        "FR-010"
+      ],
+      "label": "asset on a different site => INVALID_ASSET",
+      "pass": true
+    },
+    {
+      "ids": [
+        "BAD_CLAIM_SPAN",
+        "§8.1",
+        "§17.3"
+      ],
+      "label": "span that does not match originalText.slice => BAD_CLAIM_SPAN",
+      "pass": true
+    },
+    {
+      "ids": [
+        "BAD_CLAIM_SPAN",
+        "§8.1"
+      ],
+      "label": "claim naming a different asset than the envelope => BAD_CLAIM_SPAN",
+      "pass": true
+    },
+    {
+      "ids": [
+        "INVALID_EVIDENCE_PATH",
+        "FR-021"
+      ],
+      "label": "attachment path bound to a different clientEventId => INVALID_EVIDENCE_PATH",
+      "pass": true
+    },
+    {
+      "ids": [
+        "INVALID_EVIDENCE_PATH",
+        "I-08"
+      ],
+      "label": "attachment path in another org => INVALID_EVIDENCE_PATH",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§17.3"
+      ],
+      "label": "rules accept JPEG bytes declared as .png/image/png (only the server can see the bytes)",
+      "pass": true
+    },
+    {
+      "ids": [
+        "INVALID_EVIDENCE_PATH",
+        "FR-021",
+        "§17.3"
+      ],
+      "label": "JPEG bytes declared as PNG => INVALID_EVIDENCE_PATH (magic bytes checked)",
+      "pass": true
+    },
+    {
+      "ids": [
+        "MISSING_ATTACHMENT",
+        "§17.8 upload interruption",
+        "FR-021"
+      ],
+      "label": "declared attachment that was never uploaded => MISSING_ATTACHMENT",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§8.2",
+        "BACKEND §7"
+      ],
+      "label": "REJECTED is final: uploading the file afterwards does not revive the same clientEventId",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§11.5",
+        "FR-021"
+      ],
+      "label": "resubmitting under a new clientEventId with the upload done is PROCESSED with server-observed size and MD5",
+      "pass": true
+    },
+    {
+      "ids": [
+        "TOO_LARGE",
+        "§17.3",
+        "FR-021"
+      ],
+      "label": "text > 4000 chars, > 12 claims, > 4 attachments and a 900 KiB + 1 B image are denied at staging",
+      "pass": true
+    },
+    {
+      "ids": [
+        "TOO_LARGE"
+      ],
+      "label": "TOO_LARGE as an ingestion reasonCode",
+      "pass": null,
+      "skipped": "unreachable through the client SDK because the rules reject first; exercised with server-staged envelopes in tests/integration/coverage-gaps.test.ts"
+    },
+    {
+      "ids": [
+        "POLICY_REJECTED",
+        "FR-033",
+        "§8.1"
+      ],
+      "label": "structured fields on a HUMAN_NOTE => POLICY_REJECTED",
+      "pass": true
+    },
+    {
+      "ids": [
+        "POLICY_REJECTED",
+        "§8.1"
+      ],
+      "label": "a field the asset policy does not recognise (bypassStatus on GEN-01) => POLICY_REJECTED",
+      "pass": true
+    },
+    {
+      "ids": [
+        "POLICY_REJECTED",
+        "FR-022"
+      ],
+      "label": "a non-CORRECTION that sets supersedesEventId => POLICY_REJECTED",
+      "pass": true
+    },
+    {
+      "ids": [
+        "POLICY_REJECTED",
+        "FR-022"
+      ],
+      "label": "a CORRECTION of an event on another asset => POLICY_REJECTED",
+      "pass": true
+    },
+    {
+      "ids": [
+        "POLICY_REJECTED",
+        "finding-8",
+        "§11.2"
+      ],
+      "label": "clientEventId whose canonical ID collides with a seeded event => POLICY_REJECTED",
+      "pass": true
+    },
+    {
+      "ids": [
+        "I-01",
+        "finding-8"
+      ],
+      "label": "the seeded event is untouched by the collision",
+      "pass": true
+    },
+    {
+      "ids": [
+        "NO_MEMBERSHIP",
+        "§17.3"
+      ],
+      "label": "NO_MEMBERSHIP / disabled member with an earlier staged event",
+      "pass": null,
+      "skipped": "no public API can deactivate a member; covered in the emulator (backend-flow, http-api, coverage-gaps)"
+    },
+    {
+      "ids": [
+        "RATE_LIMITED"
+      ],
+      "label": "RATE_LIMITED after 500 staged submissions per member per day",
+      "pass": null,
+      "skipped": "would spend ~2,500 Firestore writes; covered in the emulator (review-findings)"
+    },
+    {
+      "ids": [
+        "interp-10",
+        "FR-002",
+        "I-09"
+      ],
+      "label": "a demo tenant stores synthetic: true whatever the client sends",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-045",
+        "I-02",
+        "FR-033"
+      ],
+      "label": "an unconfirmed on-device fault claim is stored but does not change GEN-01 (still PASS)",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-045",
+        "FR-033",
+        "FR-041",
+        "§17.3"
+      ],
+      "label": "a confirmed claim of a pass, or a test record without structured fields, never satisfies the test",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-021"
+      ],
+      "label": "a photo with a confirmed \"passed\" claim is accepted but never counts as a test",
+      "pass": true
+    },
+    {
+      "ids": [
+        "P-005",
+        "P-007",
+        "FR-024"
+      ],
+      "label": "a PASS observed before the claim but uploaded now does not satisfy the requirement",
+      "pass": true
+    },
+    {
+      "ids": [
+        "P-008",
+        "I-05",
+        "FR-024"
+      ],
+      "label": "PASS with unknown time, UNKNOWN authority or a clock far ahead of receipt stays UNKNOWN (recordedAt is never substituted)",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-041",
+        "P-004"
+      ],
+      "label": "a properly timed PASS after the claim satisfies DOOR-04 => ELIGIBLE",
+      "pass": true
+    },
+    {
+      "ids": [
+        "P-007",
+        "FR-042",
+        "§10.5"
+      ],
+      "label": "a late-uploaded failure observed before the repair is historical context, not a new failure",
+      "pass": true
+    },
+    {
+      "ids": [
+        "P-008",
+        "finding-1",
+        "§10.3"
+      ],
+      "label": "an untimed failing test received after the PASS makes GEN-01 UNKNOWN (claim pending => CLAIMED_RESTORED), never PASS",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-021",
+        "§17.3",
+        "I-01"
+      ],
+      "label": "attachments: JPEG/PNG 1 B–900 KiB accepted; wrong type, mismatch, other author, empty, extra fields, bad names, overwrite, update and delete denied",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-021",
+        "FR-022"
+      ],
+      "label": "an event with a JPEG and a PNG is PROCESSED and keeps both references",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-022",
+        "§13.2"
+      ],
+      "label": "staged envelopes cannot be updated or deleted",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§17.3",
+        "§13.4"
+      ],
+      "label": "staging as another author or with a claimed role field is denied",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§17.8",
+        "I-01",
+        "§11.4"
+      ],
+      "label": "after duplicates, rejections and interrupted uploads: one event per revision, projections current, nothing verified",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§13.5"
+      ],
+      "label": "contract org reset to BASELINE",
+      "pass": true
+    }
+  ]
+}

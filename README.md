@@ -22,7 +22,7 @@ pnpm typecheck && pnpm test:unit   # unit, contract and benchmark tests
 pnpm eval:rules                    # rule engine on the 50 frozen synthetic cases
 pnpm test:rules                    # security rules in the Emulator Suite (Java 21)
 pnpm test:integration              # end-to-end backend flow in the Emulator Suite (Java 21)
-pnpm build                         # bundle Cloud Functions into functions/deploy
+pnpm build:vercel                  # build the HTTP API for Vercel (Spark-plan hosting)
 ```
 
 See [docs/BACKEND.md](docs/BACKEND.md) for the data model, ingestion contract, callable API and

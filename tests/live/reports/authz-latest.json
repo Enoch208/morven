@@ -1,0 +1,272 @@
+{
+  "script": "authz",
+  "api": "https://morven-api.vercel.app",
+  "run": "20261128_de95ed",
+  "measuredAt": "2026-11-28T19:47:22.338Z",
+  "passed": 22,
+  "failed": 0,
+  "skipped": 1,
+  "ops": {
+    "api": 89,
+    "sdkReads": 3,
+    "sdkWrites": 2
+  },
+  "createdOrgs": [
+    "demo_ds_47ff2be85a5e4c81",
+    "demo_ds_c3141ddd4aa3776b"
+  ],
+  "matrix": {
+    "createHandover": {
+      "TECHNICIAN": "403 INSUFFICIENT_ROLE",
+      "SHIFT_LEAD": "404 NOT_FOUND",
+      "SUPERVISOR": "404 NOT_FOUND"
+    },
+    "assignAction": {
+      "TECHNICIAN": "403 INSUFFICIENT_ROLE",
+      "SHIFT_LEAD": "404 NOT_FOUND",
+      "SUPERVISOR": "404 NOT_FOUND"
+    },
+    "acknowledgeAction": {
+      "TECHNICIAN": "403 INSUFFICIENT_ROLE",
+      "SHIFT_LEAD": "404 NOT_FOUND",
+      "SUPERVISOR": "404 NOT_FOUND"
+    },
+    "finalizeHandover": {
+      "TECHNICIAN": "403 INSUFFICIENT_ROLE",
+      "SHIFT_LEAD": "403 INSUFFICIENT_ROLE",
+      "SUPERVISOR": "404 NOT_FOUND"
+    },
+    "recordVerification": {
+      "TECHNICIAN": "403 INSUFFICIENT_ROLE",
+      "SHIFT_LEAD": "409 CONCURRENT_UPDATE",
+      "SUPERVISOR": "409 CONCURRENT_UPDATE"
+    },
+    "recordReviewDecision": {
+      "TECHNICIAN": "403 INSUFFICIENT_ROLE",
+      "SHIFT_LEAD": "404 NOT_FOUND",
+      "SUPERVISOR": "404 NOT_FOUND"
+    },
+    "recordReviewDecision:CONFIRM_CORRECTION": {
+      "TECHNICIAN": "403 INSUFFICIENT_ROLE",
+      "SHIFT_LEAD": "404 NOT_FOUND",
+      "SUPERVISOR": "404 NOT_FOUND"
+    },
+    "exportEvidenceBundle": {
+      "TECHNICIAN": "403 INSUFFICIENT_ROLE",
+      "SHIFT_LEAD": "404 NOT_FOUND",
+      "SUPERVISOR": "404 NOT_FOUND"
+    },
+    "ingest": {
+      "TECHNICIAN": "200",
+      "SHIFT_LEAD": "200",
+      "SUPERVISOR": "200"
+    },
+    "sweep": {
+      "TECHNICIAN": "403 INSUFFICIENT_ROLE",
+      "SHIFT_LEAD": "200",
+      "SUPERVISOR": "200"
+    }
+  },
+  "crossTenant": {
+    "createHandover": "403 INSUFFICIENT_ROLE",
+    "assignAction": "403 INSUFFICIENT_ROLE",
+    "acknowledgeAction": "403 INSUFFICIENT_ROLE",
+    "finalizeHandover": "403 INSUFFICIENT_ROLE",
+    "recordVerification": "403 INSUFFICIENT_ROLE",
+    "recordReviewDecision": "403 INSUFFICIENT_ROLE",
+    "recordReviewDecision:CONFIRM_CORRECTION": "403 INSUFFICIENT_ROLE",
+    "exportEvidenceBundle": "403 INSUFFICIENT_ROLE",
+    "ingest": "403 INSUFFICIENT_ROLE",
+    "sweep": "403 INSUFFICIENT_ROLE",
+    "switchDemoRole": "403 NOT_DEMO_SESSION",
+    "requestDemoReset": "403 NOT_DEMO_SESSION"
+  },
+  "finalState": {
+    "demo_ds_47ff2be85a5e4c81": "BASELINE (reset)",
+    "demo_ds_c3141ddd4aa3776b": "BASELINE (reset)"
+  },
+  "results": [
+    {
+      "ids": [
+        "§13.1",
+        "§8.3",
+        "FR-001",
+        "§17.3"
+      ],
+      "label": "every command enforces the role matrix server-side (10 commands × 3 roles)",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§13.1 ADMIN"
+      ],
+      "label": "ADMIN column",
+      "pass": null,
+      "skipped": "demo sessions cannot hold ADMIN; covered in tests/integration/coverage-gaps.test.ts"
+    },
+    {
+      "ids": [
+        "§13.5",
+        "FR-001"
+      ],
+      "label": "startDemoSession is idempotent per user (same org, created: false)",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§13.5",
+        "§13.4"
+      ],
+      "label": "a demo user cannot make themselves ADMIN",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-003",
+        "I-08",
+        "§17.3"
+      ],
+      "label": "a member of org B is denied every command against org A",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-003"
+      ],
+      "label": "org B cannot trigger ingestion in org A",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§13.4",
+        "§17.3"
+      ],
+      "label": "payload role/actor/uid fields are rejected (strict schemas) and never grant access",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§13.4",
+        "I-07"
+      ],
+      "label": "the canonical author role comes from membership, not the client",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-051",
+        "finding-2"
+      ],
+      "label": "the correction author cannot confirm it, even after switching to a verifier role",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-051",
+        "P-010",
+        "§8.4"
+      ],
+      "label": "CONFIRM_CORRECTION of a non-correction or an unknown event is rejected",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§8.4",
+        "EXPIRED_SESSION",
+        "§17.8"
+      ],
+      "label": "missing, malformed, unsigned (bad signature), tampered and non-Bearer tokens => 401 EXPIRED_SESSION",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§8.4",
+        "platform"
+      ],
+      "label": "an alg:none JWT is denied (Vercel edge firewall: 403 x-vercel-mitigated=deny, or the app: 401)",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§8.4",
+        "EXPIRED_SESSION",
+        "§17.8 expired token"
+      ],
+      "label": "a real ID token that expired 37 min ago => 401 EXPIRED_SESSION",
+      "pass": true
+    },
+    {
+      "ids": [
+        "sweep",
+        "§13.1"
+      ],
+      "label": "POST sweep: technician 403, shift lead 200 with a complete report",
+      "pass": true
+    },
+    {
+      "ids": [
+        "sweep",
+        "cron"
+      ],
+      "label": "GET /api/sweep without the cron secret (none, wrong, or a user token) => 403",
+      "pass": true
+    },
+    {
+      "ids": [
+        "/api/health"
+      ],
+      "label": "GET /api/health => 200 {\"result\":{\"ok\":true}}, no-store",
+      "pass": true
+    },
+    {
+      "ids": [
+        "HTTP 404"
+      ],
+      "label": "unknown route => 404 NOT_FOUND (GET and POST); deeper paths are not routed",
+      "pass": true
+    },
+    {
+      "ids": [
+        "HTTP method"
+      ],
+      "label": "GET on a POST route => 400 INVALID_ARGUMENT (\"Use POST\", as Firebase callables do)",
+      "pass": true
+    },
+    {
+      "ids": [
+        "HTTP body"
+      ],
+      "label": "malformed JSON, a body without {data} and a non-object body => 400",
+      "pass": true
+    },
+    {
+      "ids": [
+        "HTTP body",
+        "§13.4"
+      ],
+      "label": "{\"data\": null} fails schema validation => 400 INVALID_ARGUMENT",
+      "pass": true
+    },
+    {
+      "ids": [
+        "HTTP body"
+      ],
+      "label": "a 300 KiB body (over the 256 KiB cap) => 400 \"Request too large.\"",
+      "pass": true
+    },
+    {
+      "ids": [
+        "CORS"
+      ],
+      "label": "CORS preflight => 204 with allow-origin, POST and the requested headers; errors carry allow-origin too",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§13.5"
+      ],
+      "label": "both authz orgs reset to BASELINE",
+      "pass": true
+    }
+  ]
+}

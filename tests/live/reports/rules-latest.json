@@ -1,0 +1,98 @@
+{
+  "script": "rules",
+  "api": "https://morven-api.vercel.app",
+  "run": "20261128_e82081",
+  "measuredAt": "2026-11-28T18:15:16.589Z",
+  "passed": 9,
+  "failed": 0,
+  "skipped": 0,
+  "ops": {
+    "api": 8,
+    "sdkReads": 39,
+    "sdkWrites": 123
+  },
+  "createdOrgs": [
+    "demo_ds_5c83bbc2cde7139c",
+    "demo_ds_7d31c8024dfed973"
+  ],
+  "finalState": {
+    "demo_ds_5c83bbc2cde7139c": "FACP02_DISCREPANCY (reset)",
+    "demo_ds_7d31c8024dfed973": "FACP02_DISCREPANCY (reset)"
+  },
+  "results": [
+    {
+      "ids": [
+        "I-01",
+        "§13.2",
+        "§17.3",
+        "FR-022"
+      ],
+      "label": "no client set/update/delete on 20 server-only paths, as technician or supervisor",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§17.3",
+        "§13.4"
+      ],
+      "label": "self-promotion and ledger edits had no effect",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-001",
+        "§13.2"
+      ],
+      "label": "a member reads their own org, site, policy, assets, check runs, events, handovers, processing and own session",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§13.2",
+        "interp-5"
+      ],
+      "label": "technicians read only their own membership; shift leads read the roster",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§13.2",
+        "BACKEND usage"
+      ],
+      "label": "usage/*, listing demo sessions, unlisted subcollections, system/* and the org list are not readable",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-003",
+        "I-08",
+        "§17.3"
+      ],
+      "label": "a member of one demo org can't read or stage anything in another, including its demo session",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§17.3",
+        "FR-001"
+      ],
+      "label": "unauthenticated users read and write nothing (incl. demo_morven_01); unauthenticated writes fail",
+      "pass": true
+    },
+    {
+      "ids": [
+        "FR-003",
+        "§17.3"
+      ],
+      "label": "a signed-in non-member cannot read demo_morven_01",
+      "pass": true
+    },
+    {
+      "ids": [
+        "§13.5"
+      ],
+      "label": "rules orgs reset to FACP02_DISCREPANCY",
+      "pass": true
+    }
+  ]
+}
