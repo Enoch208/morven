@@ -1,0 +1,93 @@
+/* MORVEN Design System — generated from tokens.json. Do not edit by hand. */
+@import url("https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600&family=Funnel+Sans:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap");
+
+:root {
+  /* color */
+  --paper: #ffffff;
+  --paper-raised: #ffffff;
+  --paper-sunken: #f4f4f5;
+  --ink: #0b0b0d;
+  --ink-secondary: #47474c;
+  --ink-muted: #6b6b72;
+  --line: #e7e7ea;
+  --line-strong: #d9d9de;
+  --line-control: #8a8a91;
+  --panel: #141416;
+  --panel-line: #26262b;
+  --panel-text: #f2f2f0;
+  --panel-muted: #9a9a9f;
+  --cobalt-50: #eef1ff;
+  --cobalt-200: #c7d1fb;
+  --cobalt-300: #9fb0f7;
+  --cobalt-500: #5b7cff;
+  --cobalt-600: #3f5fe8;
+  --cobalt-on-ink: #8da2ff;
+  --glow-500: #1e90ff;
+  --glow-300: #6cb6ff;
+  --fail-bg: #fdecea;
+  --fail-line: #f6c9c3;
+  --fail-text: #912018;
+  --fail-solid: #b42318;
+  --fail-on-panel: #ff8a80;
+  --unknown-bg: #fff4db;
+  --unknown-line: #f3d99a;
+  --unknown-text: #7a4d00;
+  --unknown-solid: #9a6400;
+  --unknown-on-panel: #f5c451;
+  --pass-bg: #e7f5ec;
+  --pass-line: #bee3cb;
+  --pass-text: #145c34;
+  --pass-solid: #1e7a46;
+  --pass-on-panel: #5ec98a;
+  --na-bg: var(--paper-sunken);
+  --na-text: var(--ink-secondary);
+  --focus: var(--cobalt-600);
+  /* spacing */
+  --space-0-5: 4px;
+  --space-1: 8px;
+  --space-1-5: 12px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --space-12: 96px;
+  --gutter: 24px;
+  /* size */
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --row: 64px;
+  --nav-height: 64px;
+  --strip-height: 28px;
+  --content-max: 1200px;
+  /* radius */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-full: 999px;
+  /* shadow */
+  --shadow-card: 0 1px 2px rgba(11,11,13,0.06), 0 4px 12px rgba(11,11,13,0.05);
+  --shadow-raised: 0 2px 4px rgba(11,11,13,0.06), 0 12px 32px rgba(11,11,13,0.10);
+  --shadow-none: none;
+  /* font families */
+  --font-display: "Funnel Display", "Funnel Sans", system-ui, sans-serif;
+  --font-sans: "Funnel Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+.t-display-xl { font-family: var(--font-display); font-size: 72px; line-height: 0.95; font-weight: 600; letter-spacing: -0.04em; }
+.t-display-lg { font-family: var(--font-display); font-size: 56px; line-height: 0.98; font-weight: 600; letter-spacing: -0.04em; }
+.t-heading-1 { font-family: var(--font-display); font-size: 40px; line-height: 1.02; font-weight: 600; letter-spacing: -0.035em; }
+.t-heading-2 { font-family: var(--font-display); font-size: 28px; line-height: 1.1; font-weight: 600; letter-spacing: -0.03em; }
+.t-heading-3 { font-family: var(--font-display); font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+.t-stat { font-family: var(--font-display); font-size: 48px; line-height: 1; font-weight: 600; letter-spacing: -0.04em; }
+.t-body-lg { font-family: var(--font-sans); font-size: 18px; line-height: 28px; font-weight: 400; }
+.t-body { font-family: var(--font-sans); font-size: 16px; line-height: 26px; font-weight: 400; }
+.t-body-strong { font-family: var(--font-sans); font-size: 16px; line-height: 26px; font-weight: 500; }
+.t-small { font-family: var(--font-sans); font-size: 14px; line-height: 22px; font-weight: 400; }
+.t-small-strong { font-family: var(--font-sans); font-size: 14px; line-height: 22px; font-weight: 500; }
+.t-label { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; }
+.t-data { font-family: var(--font-mono); font-size: 13px; line-height: 20px; font-weight: 400; letter-spacing: 0.01em; }
+.t-data-strong { font-family: var(--font-mono); font-size: 13px; line-height: 20px; font-weight: 500; letter-spacing: 0.01em; }

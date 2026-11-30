@@ -1,0 +1,30 @@
+<!-- @dsCard height=288 -->
+<div class="cv" style="position:relative;width:960px;height:288px;overflow:hidden;background:var(--paper)">
+  <style>
+    .cv .ink{fill:var(--ink)} .cv .cob{fill:var(--cobalt-500)} .cv .well{fill:var(--paper-sunken)}
+    .cv .fail{fill:var(--fail-solid)} .cv .pass{fill:var(--pass-solid)}
+    .cv .rail{stroke:var(--line-control);stroke-width:1.5} .cv .rail-on-ink{stroke:var(--panel-muted);stroke-width:1.5}
+    .cv .hollow{fill:var(--paper);stroke:var(--cobalt-500);stroke-width:3}
+    .cv .tile{rx:var(--radius-lg)} .cv .sq{rx:var(--radius-sm)}
+  </style>
+  <svg width="960" height="288" viewBox="0 0 960 288" style="position:absolute;inset:0" aria-hidden="true">
+    <!-- blocks: ink slab 208x302 (26x space-1), cobalt 190x172, paper-sunken well 190x142, fail square 48 (space-6); radius-lg on tiles, radius-sm on the fail square -->
+    <!-- arrangement: one tall ink slab with two satellites bleeding off top/right/bottom, everything right of x=480 -->
+    <!-- pattern: literal motif, the evidence timeline rail; MORVEN's identity is a ledger of records on a line, so the rail with claim/fail/pass nodes is specific to it -->
+    <!-- steps: rail y=144, node pitch 64px (space-8), nodes 16px (space-2); radii radius-lg 14, radius-sm 6, discs = half side -->
+    <rect class="ink tile" x="560" y="-14" width="208" height="316"/>
+    <rect class="cob tile" x="784" y="-14" width="190" height="174"/>
+    <rect class="well tile" x="784" y="176" width="190" height="126"/>
+    <rect class="fail sq" x="496" y="208" width="48" height="48"/>
+    <line class="rail" x1="480" y1="144" x2="560" y2="144"/>
+    <line class="rail-on-ink" x1="560" y1="144" x2="768" y2="144"/>
+    <circle class="hollow" cx="512" cy="144" r="8"/>
+    <rect class="fail" x="592" y="136" width="16" height="16" rx="2"/>
+    <circle class="hollow" cx="656" cy="144" r="8"/>
+    <circle class="pass" cx="720" cy="144" r="8"/>
+  </svg>
+  <div style="position:absolute;left:48px;bottom:40px;max-width:440px">
+    <div style="font-family:var(--font-display);font-weight:600;font-size:100px;line-height:.92;letter-spacing:-.04em;color:var(--ink)">MORVEN</div>
+    <div style="margin-top:16px;font-family:var(--font-sans);font-size:14px;line-height:22px;color:var(--ink-muted)">The Operational Truth Engine. Evidence before restoration.</div>
+  </div>
+</div>

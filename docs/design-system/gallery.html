@@ -1,0 +1,146 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MORVEN components</title><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components/bundle.css"></head><body style="margin:0;background:var(--paper-sunken);font-family:var(--font-sans)"><main style="max-width:1008px;margin:0 auto;padding:48px 24px"><section style="margin:0 0 48px"><p class="t-label" style="color:var(--ink-muted);margin:0 0 12px">Cover</p><div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden"><div class="cv" style="position:relative;width:960px;height:288px;overflow:hidden;background:var(--paper)">
+  <style>
+    .cv .ink{fill:var(--ink)} .cv .cob{fill:var(--cobalt-500)} .cv .well{fill:var(--paper-sunken)}
+    .cv .fail{fill:var(--fail-solid)} .cv .pass{fill:var(--pass-solid)}
+    .cv .rail{stroke:var(--line-control);stroke-width:1.5} .cv .rail-on-ink{stroke:var(--panel-muted);stroke-width:1.5}
+    .cv .hollow{fill:var(--paper);stroke:var(--cobalt-500);stroke-width:3}
+    .cv .tile{rx:var(--radius-lg)} .cv .sq{rx:var(--radius-sm)}
+  </style>
+  <svg width="960" height="288" viewBox="0 0 960 288" style="position:absolute;inset:0" aria-hidden="true">
+    <!-- blocks: ink slab 208x302 (26x space-1), cobalt 190x172, paper-sunken well 190x142, fail square 48 (space-6); radius-lg on tiles, radius-sm on the fail square -->
+    <!-- arrangement: one tall ink slab with two satellites bleeding off top/right/bottom, everything right of x=480 -->
+    <!-- pattern: literal motif, the evidence timeline rail; MORVEN's identity is a ledger of records on a line, so the rail with claim/fail/pass nodes is specific to it -->
+    <!-- steps: rail y=144, node pitch 64px (space-8), nodes 16px (space-2); radii radius-lg 14, radius-sm 6, discs = half side -->
+    <rect class="ink tile" x="560" y="-14" width="208" height="316"/>
+    <rect class="cob tile" x="784" y="-14" width="190" height="174"/>
+    <rect class="well tile" x="784" y="176" width="190" height="126"/>
+    <rect class="fail sq" x="496" y="208" width="48" height="48"/>
+    <line class="rail" x1="480" y1="144" x2="560" y2="144"/>
+    <line class="rail-on-ink" x1="560" y1="144" x2="768" y2="144"/>
+    <circle class="hollow" cx="512" cy="144" r="8"/>
+    <rect class="fail" x="592" y="136" width="16" height="16" rx="2"/>
+    <circle class="hollow" cx="656" cy="144" r="8"/>
+    <circle class="pass" cx="720" cy="144" r="8"/>
+  </svg>
+  <div style="position:absolute;left:48px;bottom:40px;max-width:440px">
+    <div style="font-family:var(--font-display);font-weight:600;font-size:100px;line-height:.92;letter-spacing:-.04em;color:var(--ink)">MORVEN</div>
+    <div style="margin-top:16px;font-family:var(--font-sans);font-size:14px;line-height:22px;color:var(--ink-muted)">The Operational Truth Engine. Evidence before restoration.</div>
+  </div>
+</div>
+</div></section><section style="margin:0 0 48px"><p class="t-label" style="color:var(--ink-muted);margin:0 0 12px">AppShell</p><div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden"><div class="mv-root" style="padding:24px">
+<div style="margin:-24px;border-bottom:1px solid var(--line)">
+  <div class="mv-strip"><span class="mv-strip__live">Synthetic demo data</span><span>Documentary review only · not a safety certification</span></div>
+  <nav class="mv-nav" aria-label="Primary">
+    <a class="mv-nav__brand" href="#"><span class="mv-nav__mark"></span>MORVEN</a>
+    <div class="mv-nav__links"><a class="mv-nav__link" href="#" aria-current="page">Overview</a><a class="mv-nav__link" href="#">Handover</a><a class="mv-nav__link" href="#">Assets</a><a class="mv-nav__link" href="#">Capture</a><a class="mv-nav__link" href="#">Review</a><a class="mv-nav__link" href="#">Diagnostics</a></div>
+    <div class="mv-nav__end"><span class="mv-sync mv-sync--queued"><span class="mv-sync__dot"></span>2 queued</span><span class="mv-prov"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2 19h20"/></svg>ON_DEVICE</span><button class="mv-btn mv-btn--secondary mv-btn--sm" type="button">Lead ▾</button></div>
+  </nav>
+  <div style="padding:48px 24px 32px"><span class="mv-label"><span class="mv-label__index">[01]</span>Overview</span><h1 style="font-family:var(--font-display);font-weight:600;font-size:56px;line-height:.98;letter-spacing:-.04em;margin:16px 0 0">What needs attention<br>before handover?</h1></div>
+  <nav class="mv-tabs" aria-label="Primary mobile"><a href="#" aria-current="page"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H3l9-9 9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Overview</a><a href="#"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10h14l-4-4M17 14H3l4 4"/></svg>Handover</a><a href="#"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h1a2 2 0 0 0 2-2 1 1 0 0 1 1-1h6a1 1 0 0 1 1 1 2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2"/><circle cx="12" cy="13" r="3"/></svg>Capture</a><a href="#"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5 2.5-2.5M3.5 11.5l1.5 1.5 2.5-2.5M3.5 17.5l1.5 1.5 2.5-2.5M11 6h9M11 12h9M11 18h9"/></svg>Review</a><a href="#"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>Assets</a></nav>
+</div>
+</div>
+</div></section><section style="margin:0 0 48px"><p class="t-label" style="color:var(--ink-muted);margin:0 0 12px">SectionLabel</p><div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden"><div class="mv-root" style="padding:24px">
+<span class="mv-label"><span class="mv-label__index">[02]</span>Current checks</span>
+<h2 class="mv-heading">FACP-02 can't count as restored yet.</h2>
+<p style="margin:12px 0 0;color:var(--ink-secondary);max-width:520px">A later inspection contradicts the 16:12 claim, and no qualifying test was recorded.</p>
+</div>
+</div></section><section style="margin:0 0 48px"><p class="t-label" style="color:var(--ink-muted);margin:0 0 12px">MetricTile</p><div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden"><div class="mv-root" style="padding:24px">
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+  <div class="mv-metric"><span class="mv-metric__label">Blocked assets</span><span class="mv-metric__value mv-metric__value--fail">1</span></div>
+  <div class="mv-metric"><span class="mv-metric__label">Unknown</span><span class="mv-metric__value">1</span></div>
+  <div class="mv-metric"><span class="mv-metric__label">Last cloud run</span><span class="mv-metric__value mv-metric__value--null">Not run yet</span></div>
+</div>
+</div>
+</div></section><section style="margin:0 0 48px"><p class="t-label" style="color:var(--ink-muted);margin:0 0 12px">AssetRow</p><div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden"><div class="mv-root" style="padding:24px">
+<div class="mv-card" style="padding:0">
+  <a class="mv-asset-row" href="#"><span><span class="mv-asset-row__id">FACP-02</span><br><span class="mv-asset-row__name">Fire alarm control panel 2 · HIGH</span></span><span class="mv-sev mv-sev--blocker">Blocker</span><span class="mv-chip mv-chip--fail"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>Needs review</span></a>
+  <a class="mv-asset-row" href="#"><span><span class="mv-asset-row__id">GEN-01</span><br><span class="mv-asset-row__name">Backup generator 1 · HIGH</span></span><span></span><span class="mv-chip mv-chip--pass"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Eligible for verification</span></a>
+  <a class="mv-asset-row" href="#"><span><span class="mv-asset-row__id">DOOR-04</span><br><span class="mv-asset-row__name">Access-controlled fire door 4 · MEDIUM</span></span><span class="mv-sev mv-sev--warning">Warning</span><span class="mv-chip mv-chip--unknown"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 17v.01M12 13.5a1.5 1.5 0 0 1 1-1.5a2.6 2.6 0 1 0-3-4"/></svg>Claimed, not verified</span></a>
+</div>
+</div>
+</div></section><section style="margin:0 0 48px"><p class="t-label" style="color:var(--ink-muted);margin:0 0 12px">StatusChip</p><div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden"><div class="mv-root" style="padding:24px">
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+  <span class="mv-chip mv-chip--fail"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>Fail</span><span class="mv-chip mv-chip--unknown"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 17v.01M12 13.5a1.5 1.5 0 0 1 1-1.5a2.6 2.6 0 1 0-3-4"/></svg>Unknown</span><span class="mv-chip mv-chip--pass"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Pass</span><span class="mv-chip mv-chip--na"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Not applicable</span>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">
+  <span class="mv-chip mv-chip--fail"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>Needs review</span><span class="mv-chip mv-chip--unknown"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 17v.01M12 13.5a1.5 1.5 0 0 1 1-1.5a2.6 2.6 0 1 0-3-4"/></svg>Claimed, not verified</span><span class="mv-chip mv-chip--pass"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Eligible for verification</span><span class="mv-chip mv-chip--verified"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 1.6 2.7-.1.9 2.6 2.2 1.6-.9 2.6.9 2.6-2.2 1.6-.9 2.6-2.7-.1L12 21l-2.2-1.6-2.7.1-.9-2.6L4 15.3l.9-2.6L4 10.1l2.2-1.6.9-2.6 2.7.1z"/><path d="M9 12l2 2 4-4"/></svg>Documentarily verified</span><span class="mv-chip mv-chip--na"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Nothing claimed</span>
+</div>
+<div style="display:flex;gap:24px;margin-top:20px"><span class="mv-sev mv-sev--critical">Critical</span><span class="mv-sev mv-sev--blocker">Blocker</span><span class="mv-sev mv-sev--warning">Warning</span><span class="mv-sev mv-sev--info">Info</span></div>
+</div>
+</div></section><section style="margin:0 0 48px"><p class="t-label" style="color:var(--ink-muted);margin:0 0 12px">ProvenanceTag</p><div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden"><div class="mv-root" style="padding:24px">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+  <span class="mv-prov"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2 19h20"/></svg>ON_DEVICE</span>
+  <span class="mv-prov"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5 4 4 0 0 1-1 7.5z"/></svg>IN_CLOUD</span>
+  <span class="mv-prov mv-prov--human"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>HUMAN_ENTRY</span>
+  <span class="mv-prov mv-prov--none">NOT RUN</span>
+</div>
+<p class="mv-mono mv-muted" style="margin:16px 0 0">Requested: local-only · Actual: <span style="color:var(--cobalt-600)">ON_DEVICE</span></p>
+</div>
+</div></section><section style="margin:0 0 48px"><p class="t-label" style="color:var(--ink-muted);margin:0 0 12px">SyncState</p><div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden"><div class="mv-root" style="padding:24px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 24px">
+  <span class="mv-sync mv-sync--local"><span class="mv-sync__dot"></span>On this device only</span>
+  <span class="mv-sync mv-sync--queued"><span class="mv-sync__dot"></span>Waiting to upload</span>
+  <span class="mv-sync mv-sync--uploading"><span class="mv-sync__dot"></span>Sending evidence…</span>
+  <span class="mv-sync mv-sync--stored"><span class="mv-sync__dot"></span>Uploaded; verification pending</span>
+  <span class="mv-sync mv-sync--processed"><span class="mv-sync__dot"></span>Recorded in MORVEN</span>
+  <span class="mv-sync mv-sync--rejected"><span class="mv-sync__dot"></span>Needs attention · MISSING_ATTACHMENT</span>
+</div>
+</div>
+</div></section><section style="margin:0 0 48px"><p class="t-label" style="color:var(--ink-muted);margin:0 0 12px">ConflictCallout</p><div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden"><div class="mv-root" style="padding:24px">
+<div class="mv-panel" role="region" aria-label="Conflict on FACP-02">
+  <span class="mv-panel__label"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17v.01M10.3 3.9L2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Conflict · Claim contradicted</span>
+  <p class="mv-panel__title">The 16:12 claim is contradicted by the 16:18 inspection.</p>
+  <p class="mv-panel__body">Bypass was recorded ON six minutes after the fault was reported cleared, and no functional test followed.</p>
+  <div class="mv-panel__sources">
+    <div class="mv-panel__source"><span class="mv-mono" style="color:var(--panel-muted)">16:12 · TECHNICIAN</span><p class="mv-panel__quote">"FACP-02 Zone 3 fault cleared…"</p><a href="#">evt_claim ↗</a></div>
+    <div class="mv-panel__source"><span class="mv-mono" style="color:var(--panel-muted)">16:18 · SUPERVISOR</span><p class="mv-panel__quote">Inspection · bypass <b style="color:var(--fail-on-panel)">ON</b></p><a href="#">evt_inspection ↗</a></div>
+  </div>
+</div>
+</div>
+</div></section><section style="margin:0 0 48px"><p class="t-label" style="color:var(--ink-muted);margin:0 0 12px">EvidenceTimeline</p><div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden"><div class="mv-root" style="padding:24px">
+<ol class="mv-timeline">
+  <li class="mv-tl"><span class="mv-tl__time">16:12<small>rec 16:13</small></span><span class="mv-tl__rail"><span class="mv-tl__node"></span></span>
+    <div class="mv-tl__body"><span class="mv-tl__who">Technician · Human note</span><p class="mv-tl__text"><mark>FACP-02 Zone 3 fault cleared</mark>, detectors operational, ready for handover.</p><div class="mv-tl__row"><span class="mv-chip mv-chip--unknown"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 17v.01M12 13.5a1.5 1.5 0 0 1 1-1.5a2.6 2.6 0 1 0-3-4"/></svg>Claimed, not verified</span><span class="mv-prov"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2 19h20"/></svg>ON_DEVICE</span><a class="mv-btn mv-btn--ghost mv-btn--sm" href="#">evt_claim <svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7L7 17M8 7h9v9"/></svg></a></div></div></li>
+  <li class="mv-tl"><span class="mv-tl__time">16:18<small>rec 16:18</small></span><span class="mv-tl__rail"><span class="mv-tl__node mv-tl__node--fail"></span></span>
+    <div class="mv-tl__body"><span class="mv-tl__who">Supervisor · Inspection record</span><p class="mv-tl__text">Panel shows Zone 3 bypass still active. No test recorded.</p><div class="mv-tl__row"><span class="mv-mono">bypassStatus: <b style="color:var(--fail-solid)">ON</b></span></div></div></li>
+  <li class="mv-tl"><span class="mv-tl__time">16:35<small>rec 16:41</small></span><span class="mv-tl__rail"><span class="mv-tl__node mv-tl__node--pass"></span></span>
+    <div class="mv-tl__body"><span class="mv-tl__who">Technician · Functional test</span><p class="mv-tl__text">Zone 3 detector test completed.</p><div class="mv-tl__row"><span class="mv-mono">testResult: <b style="color:var(--pass-solid)">PASS</b></span></div></div></li>
+</ol>
+</div>
+</div></section><section style="margin:0 0 48px"><p class="t-label" style="color:var(--ink-muted);margin:0 0 12px">HandoverOutcome</p><div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden"><div class="mv-root" style="padding:24px">
+<div class="mv-outcomes">
+  <div class="mv-outcome mv-outcome--transfer">
+    <span class="mv-outcome__kind"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10h14l-4-4M17 14H3l4 4"/></svg>Transfer open work</span>
+    <p class="mv-outcome__title">Hand FACP-02 to the evening shift</p>
+    <p class="mv-outcome__body">Accepts responsibility for 1 open action. Equipment is <b>not</b> verified.</p>
+    <div class="mv-outcome__foot"><button class="mv-btn mv-btn--secondary" type="button">Acknowledge and transfer</button></div>
+  </div>
+  <div class="mv-outcome mv-outcome--close">
+    <span class="mv-outcome__kind"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Close verified</span>
+    <p class="mv-outcome__title">Finalize: all checks passed</p>
+    <p class="mv-outcome__body">Needs every asset documentarily verified against its current check.</p>
+    <div class="mv-outcome__foot"><button class="mv-btn mv-btn--primary" type="button" aria-disabled="true" aria-describedby="why">Finalize<span class="mv-btn__arrow"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span></button><span class="mv-btn-reason" id="why">Blocked: FACP-02 fails BYPASS_OFF.</span></div>
+  </div>
+</div>
+</div>
+</div></section><section style="margin:0 0 48px"><p class="t-label" style="color:var(--ink-muted);margin:0 0 12px">Button</p><div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden"><div class="mv-root" style="padding:24px">
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+  <button class="mv-btn mv-btn--primary " type="button">Record verification<span class="mv-btn__arrow"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7L7 17M8 7h9v9"/></svg></span></button>
+  <button class="mv-btn mv-btn--secondary" type="button">Request clarification</button>
+  <button class="mv-btn mv-btn--ghost" type="button">View source <svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7L7 17M8 7h9v9"/></svg></button>
+  <button class="mv-btn mv-btn--primary mv-btn--sm" type="button">Ingest<span class="mv-btn__arrow"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7L7 17M8 7h9v9"/></svg></span></button>
+</div>
+<div style="margin-top:24px">
+  <button class="mv-btn mv-btn--primary" type="button" aria-disabled="true" aria-describedby="r1">Finalize: all checks passed<span class="mv-btn__arrow"><svg class="mv-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span></button>
+  <span class="mv-btn-reason" id="r1">FACP-02 still fails BYPASS_OFF. Resolve it or transfer open work.</span>
+</div>
+</div>
+</div></section><section style="margin:0 0 48px"><p class="t-label" style="color:var(--ink-muted);margin:0 0 12px">Field</p><div style="background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden"><div class="mv-root" style="padding:24px">
+<div style="display:grid;gap:20px;max-width:520px">
+  <div class="mv-field"><span class="mv-field__label">Record type</span>
+    <div class="mv-segment" role="group" aria-label="Record type"><button type="button" aria-pressed="false">Note</button><button type="button" aria-pressed="true">Inspection</button><button type="button" aria-pressed="false">Test</button><button type="button" aria-pressed="false">Correction</button></div></div>
+  <label class="mv-field"><span class="mv-field__label">Observed at · WAT +01:00</span><input class="mv-input mv-mono" value="2026-11-22 16:30" aria-describedby="h1"><span class="mv-field__help" id="h1">Defaulted to the demo day. Recorded time is added by the server.</span></label>
+  <label class="mv-field"><span class="mv-field__label">Note</span><textarea class="mv-input" aria-invalid="true" aria-describedby="e1"></textarea><span class="mv-field__error" id="e1">Write what you observed before submitting.</span></label>
+</div>
+</div>
+</div></section></main></body></html>

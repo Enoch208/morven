@@ -1,0 +1,34 @@
+{
+  "name": "@morven/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test",
+    "deploy": "next build --webpack && node scripts/vercel-output.mjs && npx vercel deploy --prebuilt --prod --yes"
+  },
+  "dependencies": {
+    "@morven/domain": "workspace:*",
+    "@morven/policy": "workspace:*",
+    "@tabler/icons-react": "3.53.0",
+    "dexie": "4.4.7",
+    "dexie-react-hooks": "4.4.0",
+    "firebase": "12.19.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "ulid": "3.0.2",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}
