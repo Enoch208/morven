@@ -70,8 +70,12 @@ All paths are tenant-scoped; clients can only read their org and create staging 
 Attachments (no Cloud Storage on Spark): the envelope declares the logical path
 `orgs/{orgId}/evidence/{clientEventId}/{imageId}.{jpg|png}`, and the bytes live in the Firestore
 document `orgs/{orgId}/evidence/{clientEventId}/files/{imageId}.{jpg|png}`. Compress each photo
-to ≤ 900 KiB (Firestore's document limit is 1 MiB). Write attachments **before** the staging
-envelope that declares them. Ingestion recomputes size and MD5 from the stored bytes and
+to ≤ 900 KiB (≤ 200 KiB in demo orgs; Firestore's document limit is 1 MiB). Write attachments
+**before** the staging envelope that declares them. Each file must be created in one batched write
+together with the uploader's counter `orgs/{orgId}/uploadQuota/{uid}` =
+`{count: previous + 1, lastFile: "{clientEventId}/{fileName}"}` (read your own counter first;
+start at 1). One increment admits exactly one file; the rules cap the count at 12 per member in
+demo orgs and 50 elsewhere, which bounds Spark storage use. Ingestion recomputes size and MD5 from the stored bytes and
 accepts the declared type only when the magic bytes confirm it.
 
 Times are ISO-8601 strings. `observedAt` keeps the user's offset (FR-024); `recordedAt` is
@@ -300,7 +304,8 @@ Where the documents were illustrative or silent, these choices were made (each i
 10. An accepted event's `synthetic` label comes from the tenant, never the client flag: demo tenants
     force `synthetic: true`, and real tenants always store `synthetic: false`.
 11. **Quotas:** 500 staged submissions per member per day; demo sessions and resets have daily caps
-    (`MORVEN_DEMO_SESSIONS_PER_DAY`, default 500; `MORVEN_DEMO_RESETS_PER_DAY`, default 20).
+    (`MORVEN_DEMO_SESSIONS_PER_DAY`, default 50; `MORVEN_DEMO_RESETS_PER_DAY`, default 20). Photo
+    uploads are capped per member per org by the rules (12 × 200 KiB in demo orgs, 50 × 900 KiB elsewhere).
 
 ## Not built here
 

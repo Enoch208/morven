@@ -61,8 +61,13 @@ service cloud.firestore {
     //   orgs/{orgId}/evidence/{clientEventId}/files/{imageId}.{jpg|png}
     // Bound to its uploader so another member cannot pre-claim a path. Client-declared
     // type is not proof: ingestion re-checks size, magic bytes and author server-side.
-    function validAttachment(clientEventId, fileName) {
+    // Public (anonymous) demo orgs get a smaller per-file cap to protect the Spark quota.
+    function isDemoOrg(orgId) {
+      return get(/databases/$(database)/documents/orgs/$(orgId)).data.get('demo', false) == true;
+    }
+    function validAttachment(orgId, clientEventId, fileName) {
       let d = request.resource.data;
+      let maxBytes = isDemoOrg(orgId) ? 200 * 1024 : 900 * 1024;
       return d.keys().hasOnly(['authorUid', 'contentType', 'data']) &&
              d.keys().hasAll(['authorUid', 'contentType', 'data']) &&
              isIdString(clientEventId, 6, 80) &&
@@ -70,9 +75,31 @@ service cloud.firestore {
              d.authorUid == request.auth.uid &&
              d.data is bytes &&
              d.data.size() > 0 &&
-             d.data.size() <= 900 * 1024 &&
+             d.data.size() <= maxBytes &&
              ((fileName.matches('.*[.]jpg$') && d.contentType == 'image/jpeg') ||
               (fileName.matches('.*[.]png$') && d.contentType == 'image/png'));
+    }
+
+    // Upload quota (Spark plan: no server in the upload path, so rules must bound it).
+    // Each evidence file is created in the same batched write that advances the uploader's
+    // counter by one and names that exact file, so one increment admits one file and the
+    // counter caps the total per member per org (12 in demo orgs, 50 elsewhere).
+    function quotaPath(orgId) {
+      return /databases/$(database)/documents/orgs/$(orgId)/uploadQuota/$(request.auth.uid);
+    }
+    function uploadCounted(orgId, clientEventId, fileName) {
+      let before = exists(quotaPath(orgId)) ? get(quotaPath(orgId)).data.count : 0;
+      let after = getAfter(quotaPath(orgId)).data;
+      return after.count == before + 1 && after.lastFile == clientEventId + '/' + fileName;
+    }
+    function validQuota(orgId, uid, previous) {
+      let d = request.resource.data;
+      return request.auth.uid == uid &&
+             d.keys().hasOnly(['count', 'lastFile']) &&
+             d.keys().hasAll(['count', 'lastFile']) &&
+             d.count == previous + 1 &&
+             d.count <= (isDemoOrg(orgId) ? 12 : 50) &&
+             d.lastFile is string && d.lastFile.size() <= 170;
     }
 
     match /orgs/{orgId} {
@@ -123,8 +150,15 @@ service cloud.firestore {
       match /evidence/{clientEventId}/files/{fileName} {
         allow read: if isMember(orgId);
         // `create` only: writing to an existing path is an update and is denied.
-        allow create: if canSubmit(orgId) && validAttachment(clientEventId, fileName);
+        allow create: if canSubmit(orgId) && validAttachment(orgId, clientEventId, fileName) &&
+                         uploadCounted(orgId, clientEventId, fileName);
         allow update, delete: if false;
+      }
+      match /uploadQuota/{uid} {
+        allow read: if isMember(orgId) && request.auth.uid == uid;
+        allow create: if canSubmit(orgId) && validQuota(orgId, uid, 0);
+        allow update: if canSubmit(orgId) && validQuota(orgId, uid, resource.data.count);
+        allow delete: if false;
       }
       match /processing/{eventId} {
         allow read: if isMember(orgId);
