@@ -90,3 +90,7 @@ export function useEventsById(orgId: string | null, ids: string[]): Loadable<Rec
 
 /** Whether a check run is the asset's current one (FR-044: others are superseded). */
 export const isCurrentRun = (asset: Asset | null, runId: string) => asset?.latestCheckRunId === runId;
+
+/** The signed-in member's own photo upload counter (upload-quota rules); null until first upload. */
+export const useUploadQuota = (orgId: string | null, uid: string | null) =>
+  useDoc<{ count: number; lastFile: string }>(orgId && uid ? `orgs/${orgId}/uploadQuota/${uid}` : null);

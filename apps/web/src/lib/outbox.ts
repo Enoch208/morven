@@ -1,13 +1,14 @@
 'use client';
 import Dexie, { type Table } from 'dexie';
 import { ulid } from 'ulid';
-import { Bytes, doc, getDoc, setDoc } from 'firebase/firestore';
+import { Bytes, doc, getDoc, getDocFromServer, setDoc, writeBatch } from 'firebase/firestore';
 import {
   IncomingEventV1Schema, LIMITS, type CandidateClaimV1, type IncomingEventV1, type IncomingSourceType,
   type StructuredFields, type SyncState,
 } from '@morven/domain';
 import { CommandError, api } from './api';
 import { firebase } from './firebase';
+import { photoLimits, quotaPath } from './quota';
 
 /**
  * IndexedDB outbox (TRD §7.5, §12.3; FRONTEND_HANDOFF §6). Drafts are saved before any network
@@ -122,8 +123,8 @@ export async function saveDraft(d: Omit<Draft, 'state' | 'retryCount' | 'nextAtt
   return draft;
 }
 
-export async function addAttachment(clientEventId: string, blob: Blob, contentType: 'image/jpeg' | 'image/png', caption: string) {
-  if (blob.size < 1 || blob.size > LIMITS.attachmentBytesMax) throw new Error(`Each photo must be 900 KiB or less after compression (this one is ${Math.round(blob.size / 1024)} KiB).`);
+export async function addAttachment(clientEventId: string, blob: Blob, contentType: 'image/jpeg' | 'image/png', caption: string, maxBytes: number = LIMITS.attachmentBytesMax) {
+  if (blob.size < 1 || blob.size > maxBytes) throw new Error(`Each photo must be ${Math.round(maxBytes / 1024)} KiB or less after compression (this one is ${Math.round(blob.size / 1024)} KiB).`);
   const fileName = `${newImageId()}.${contentType === 'image/png' ? 'png' : 'jpg'}`;
   const a: LocalAttachment = { key: `${clientEventId}/${fileName}`, clientEventId, fileName, contentType, data: blob, size: blob.size, caption, uploaded: false };
   await localDb().attachments.put(a);
@@ -163,7 +164,7 @@ const withTimeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Prom
 const isDenied = (e: unknown) => (e as { code?: string })?.code === 'permission-denied';
 
 /** Attempt one draft. Network problems → back to QUEUED with backoff; never a new ID. */
-async function flushOne(d0: Draft, synthetic: boolean): Promise<Draft> {
+async function flushOne(d0: Draft, synthetic: boolean, demo: boolean): Promise<Draft> {
   const { db } = firebase();
   let d = await transition(d0, 'UPLOADING');
   try {
@@ -172,14 +173,26 @@ async function flushOne(d0: Draft, synthetic: boolean): Promise<Draft> {
     for (const a of atts) {
       if (a.uploaded) continue;
       const path = evidenceDocPath(d.orgId, d.clientEventId, a.fileName);
+      const qRef = doc(db, quotaPath(d.orgId, d.uid));
       try {
+        // Counted upload (upload-quota rules): the file and the uploader's counter, +1 naming
+        // this file, commit in one batch. The counter is read from the server, never the cache.
+        const q = await withTimeout(getDocFromServer(qRef), 15_000);
+        const previous = q.exists() ? Number(q.get('count') ?? 0) : 0;
         const bytes = new Uint8Array(await a.data.arrayBuffer());
-        await withTimeout(setDoc(doc(db, path), { authorUid: d.uid, contentType: a.contentType, data: Bytes.fromUint8Array(bytes) }), 30_000);
+        const batch = writeBatch(db);
+        batch.set(doc(db, path), { authorUid: d.uid, contentType: a.contentType, data: Bytes.fromUint8Array(bytes) });
+        batch.set(qRef, { count: previous + 1, lastFile: `${d.clientEventId}/${a.fileName}` });
+        await withTimeout(batch.commit(), 30_000);
       } catch (e) {
         if (!isDenied(e)) throw e;
+        // A retry after a lost acknowledgement finds its own file already there.
         const existing = await withTimeout(getDoc(doc(db, path)), 15_000);
         if (!existing.exists() || existing.get('authorUid') !== d.uid) {
-          return await transition(d, 'REJECTED', { reasonCode: 'ATTACHMENT_DENIED', lastErrorCode: 'permission-denied' }, 'attachment write denied by rules');
+          const q = await withTimeout(getDocFromServer(qRef), 15_000).catch(() => null);
+          const used = q?.exists() ? Number(q.get('count') ?? 0) : 0;
+          const exhausted = used >= photoLimits(demo).maxFiles;
+          return await transition(d, 'REJECTED', { reasonCode: exhausted ? 'UPLOAD_QUOTA_EXCEEDED' : 'ATTACHMENT_DENIED', lastErrorCode: 'permission-denied' }, exhausted ? 'photo upload quota reached' : 'attachment write denied by rules');
         }
       }
       await localDb().attachments.update(a.key, { uploaded: true });
@@ -219,7 +232,7 @@ let flushing: Promise<void> | null = null;
  * Flush the current user's queue for one org. Bounded concurrency of one; never uploads under a
  * different identity than the draft's author.
  */
-export function flushOutbox(uid: string, orgId: string, synthetic: boolean, force = false): Promise<void> {
+export function flushOutbox(uid: string, orgId: string, synthetic: boolean, force = false, demo = synthetic): Promise<void> {
   if (flushing) return flushing;
   flushing = (async () => {
     try {
@@ -230,7 +243,7 @@ export function flushOutbox(uid: string, orgId: string, synthetic: boolean, forc
         .filter((d) => d.state === 'QUEUED' || d.state === 'UPLOADING' || d.state === 'STORED')
         .filter((d) => force || d.nextAttemptAt <= Date.now())
         .sort((a, b) => a.createdOnDeviceAt.localeCompare(b.createdOnDeviceAt));
-      for (const d of items) await flushOne(d, synthetic);
+      for (const d of items) await flushOne(d, synthetic, demo);
     } finally {
       flushing = null;
     }

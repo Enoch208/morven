@@ -20,7 +20,7 @@ export function useOutboxFlusher() {
   const { session, online, org } = useSession();
   useEffect(() => {
     if (!session || !online || !org) return;
-    const run = () => void flushOutbox(session.uid, session.orgId, org.synthetic !== false);
+    const run = () => void flushOutbox(session.uid, session.orgId, org.synthetic !== false, false, org.demo === true);
     run();
     const t = setInterval(run, 20_000);
     return () => clearInterval(t);

@@ -18,7 +18,8 @@ const REASON_HELP: Record<string, string> = {
   POLICY_REJECTED: 'This asset’s policy does not accept these fields from your role, or the record reused an existing ID.',
   RATE_LIMITED: 'Daily submission limit reached (500 a day).',
   STAGING_DENIED: 'The database refused the record (rules). Check the limits and resubmit.',
-  ATTACHMENT_DENIED: 'The database refused a photo (rules). Check type and size and resubmit.',
+  ATTACHMENT_DENIED: 'The database refused a photo. Photos must be JPEG or PNG and within the size limit (200 KiB in the demo). Resubmit as a new record.',
+  UPLOAD_QUOTA_EXCEEDED: 'You have used all your photo uploads for this organisation (12 per person in the demo). Resubmit as a new record without photos.',
 };
 
 /** Outbox (TRD §12.4): every local record with its sync state and the safe next step. */
@@ -35,7 +36,7 @@ export function OutboxList({ onEdit }: { onEdit: (d: Draft) => void }) {
         <Button size="sm" busy={busy} disabledReason={!online ? 'Offline. Drafts will upload when you reconnect.' : null} onClick={async () => {
           if (!session) return;
           setBusy(true);
-          try { await flushOutbox(session.uid, session.orgId, org?.synthetic !== false, true); } finally { setBusy(false); }
+          try { await flushOutbox(session.uid, session.orgId, org?.synthetic !== false, true, org?.demo === true); } finally { setBusy(false); }
         }}>Retry now</Button>
       </div>
       {err ? <p className="mv-alert" role="alert">{err}</p> : null}

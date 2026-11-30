@@ -11,9 +11,10 @@ import { ClaimEditor, DEFAULT_STATE, reanchor } from '@/components/capture/Claim
 import { OutboxList } from '@/components/capture/OutboxList';
 import { Button, Field, ProvenanceTag, SectionLabel, Segment, SyncState } from '@/components/ui';
 import { SITE_ID } from '@/lib/config';
-import { useAssetEvents, useAssets, usePolicy } from '@/lib/data';
+import { useAssetEvents, useAssets, usePolicy, useUploadQuota } from '@/lib/data';
 import { hhmm, SITE_TZ_LABEL } from '@/lib/format';
 import { compressImage } from '@/lib/image';
+import { kib, photoLimits } from '@/lib/quota';
 import { addAttachment, flushOutbox, localDb, newClientEventId, queueDraft, saveDraft, type Draft } from '@/lib/outbox';
 import { useSession } from '@/lib/session';
 import { defaultObserved, parseLocal, toLocalInput } from '@/lib/time';
@@ -35,6 +36,9 @@ function CaptureForm() {
   const announce = useAnnounce();
   const orgId = session?.orgId ?? null;
   const assets = useAssets(orgId);
+  const quota = useUploadQuota(orgId, session?.uid ?? null);
+  const limits = photoLimits(org?.demo === true);
+  const uploadsLeft = Math.max(0, limits.maxFiles - (quota.data?.count ?? 0));
 
   const [ceId, setCeId] = useState(() => newClientEventId());
   const [assetId, setAssetId] = useState(params.get('asset') ?? '');
@@ -173,14 +177,16 @@ function CaptureForm() {
               )}</Field>
             ) : null}
 
-            <Field label={`Photos · ${photos.length}/${LIMITS.attachmentsMax}`} error={photoErr} help="JPEG or PNG. Each is compressed on this device to 900 KiB or less. A photo is never a test result.">{(p) => (
-              <input className="mv-input" type="file" accept="image/jpeg,image/png" multiple onChange={async (e) => {
+            <Field label={`Photos · ${photos.length}/${LIMITS.attachmentsMax}`} error={photoErr}
+              help={`JPEG or PNG. Each is compressed on this device to ${kib(limits.maxBytes)} or less. ${uploadsLeft} of ${limits.maxFiles} photo uploads left for you here. A photo is never a test result.`}>{(p) => (
+              <input className="mv-input" type="file" accept="image/jpeg,image/png" multiple disabled={uploadsLeft <= 0} onChange={async (e) => {
                 setPhotoErr(null);
                 const files = Array.from(e.target.files ?? []);
                 e.target.value = '';
                 for (const f of files) {
                   if (photos.length >= LIMITS.attachmentsMax) { setPhotoErr('At most 4 photos per record.'); break; }
-                  try { const c = await compressImage(f); await addAttachment(ceId, c.blob, c.contentType, f.name); }
+                  if (photos.length >= uploadsLeft) { setPhotoErr(`You have no photo uploads left (${limits.maxFiles} per person here). Submit without photos.`); break; }
+                  try { const c = await compressImage(f, limits.maxBytes); await addAttachment(ceId, c.blob, c.contentType, f.name, limits.maxBytes); }
                   catch (err) { setPhotoErr((err as Error).message); }
                 }
               }} {...p} />
@@ -220,7 +226,7 @@ function CaptureForm() {
                     setSubmitted(ceId);
                     setMsg(null);
                     announce(online ? 'Submitting evidence.' : 'Offline. Saved on this device.');
-                    if (online) void flushOutbox(session.uid, session.orgId, org?.synthetic !== false, true);
+                    if (online) void flushOutbox(session.uid, session.orgId, org?.synthetic !== false, true, org?.demo === true);
                   }}>Submit evidence</Button>
                 </div>
               ) : null}
