@@ -93,8 +93,11 @@ export async function seedOrg(db: Firestore, opts: SeedOptions, now: () => strin
   for (const a of DEMO_ASSETS) await reevaluateAsset(db, opts.orgId, a.assetId, now);
 }
 
-/** Daily caps for the public demo (TRD §13.5, §18.2). Override via environment. */
-const DEMO_SESSIONS_PER_DAY = Number(process.env.MORVEN_DEMO_SESSIONS_PER_DAY ?? 500);
+/**
+ * Daily caps for the public demo (TRD §13.5, §18.2). Override via environment. Each new
+ * session costs ~30 Firestore writes, so 50/day stays well inside the Spark plan's 20k.
+ */
+const DEMO_SESSIONS_PER_DAY = Number(process.env.MORVEN_DEMO_SESSIONS_PER_DAY ?? 50);
 const DEMO_RESETS_PER_SESSION_PER_DAY = Number(process.env.MORVEN_DEMO_RESETS_PER_DAY ?? 20);
 
 /** Atomically consume one unit of a daily quota; throws RATE_LIMITED when exhausted. */
