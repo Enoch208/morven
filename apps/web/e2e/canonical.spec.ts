@@ -96,9 +96,12 @@ test('canonical FACP-02 scenario, D-01…D-11, with the offline path', async ({ 
     await context.setOffline(false);
     await page.goto('/capture/');
     await expect(page.locator('#outbox').locator('.mv-list-row', { hasText: 'Going to clear the bypass' }).getByText('Recorded in MORVEN')).toBeVisible({ timeout: 90_000 });
-    await capture(page, { kind: 'Inspection', observed: '2026-11-22 16:30', note: 'Zone 3 bypass now OFF at the panel.', bypass: 'OFF' });
+    await capture(page, { kind: 'Inspection', observed: '2026-11-22 16:30', note: 'Zone 3 bypass now OFF at the panel.', bypass: 'OFF', photo: true });
     await capture(page, { kind: 'Functional test', observed: '2026-11-22 16:35', note: 'Zone 3 detector restoration test completed.', test: 'Pass' });
     await assetState(page, 'FACP-02', 'Eligible for verification');
+    // The counted photo upload reached the ledger and renders from Firestore.
+    await page.getByRole('button', { name: 'Show 1 photo' }).click();
+    await expect(page.locator('img.mv-photo').first()).toBeVisible();
   });
 
   await test.step('D-09: shift lead records documentary verification citing the OFF and PASS records', async () => {

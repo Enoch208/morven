@@ -16,8 +16,13 @@ export type Capture = {
   bypass?: 'ON' | 'OFF' | 'Unknown';
   test?: 'Pass' | 'Fail' | 'Not run';
   claimQuote?: string;
+  /** Attach one small PNG through the photo field (counted upload). */
+  photo?: boolean;
   expectRecorded?: boolean;
 };
+
+// A valid 1×1 PNG: small enough to upload as-is (no re-encode) under the 200 KiB demo cap.
+const TINY_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
 /** Fill and submit the capture form; by default waits for the server to accept it. */
 export async function capture(page: Page, c: Capture) {
@@ -31,6 +36,10 @@ export async function capture(page: Page, c: Capture) {
   await note.fill(c.note);
   if (c.bypass) await page.getByRole('group', { name: 'Zone bypass' }).getByRole('button', { name: c.bypass, exact: true }).click();
   if (c.test) await page.getByRole('group', { name: 'Test result' }).getByRole('button', { name: c.test, exact: true }).click();
+  if (c.photo) {
+    await page.getByLabel(/^Photos/).setInputFiles({ name: 'evidence.png', mimeType: 'image/png', buffer: TINY_PNG });
+    await expect(page.getByText(/\.png$/).first()).toBeVisible();
+  }
   if (c.claimQuote) {
     const start = c.note.indexOf(c.claimQuote);
     await note.evaluate((el, [s, e]) => { (el as HTMLTextAreaElement).focus(); (el as HTMLTextAreaElement).setSelectionRange(s!, e!); }, [start, start + c.claimQuote.length]);

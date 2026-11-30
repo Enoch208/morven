@@ -9,6 +9,7 @@ import {
   PNG,
   SITE,
   attachmentDoc,
+  uploadCounted,
   attachmentPath,
   check,
   claim,
@@ -81,11 +82,11 @@ await expectRejected(['BAD_CLAIM_SPAN', '§8.1'], 'claim naming a different asse
 {
   const id = newId('wrongpath');
   const otherId = newId('other');
-  await trySet(U.db, attachmentDoc(orgId, otherId, 'p1.jpg'), { authorUid: U.uid, contentType: 'image/jpeg', data: Bytes.fromUint8Array(JPEG()) });
+  await uploadCounted(U, attachmentDoc(orgId, otherId, 'p1.jpg'), { authorUid: U.uid, contentType: 'image/jpeg', data: Bytes.fromUint8Array(JPEG()) });
   await expectRejected(['INVALID_EVIDENCE_PATH', 'FR-021'], 'attachment path bound to a different clientEventId => INVALID_EVIDENCE_PATH', await submit(U, orgId, { clientEventId: id, declaredAttachmentPaths: [attachmentPath(orgId, otherId, 'p1.jpg')] }), 'INVALID_EVIDENCE_PATH');
   await expectRejected(['INVALID_EVIDENCE_PATH', 'I-08'], 'attachment path in another org => INVALID_EVIDENCE_PATH', await submit(U, orgId, { declaredAttachmentPaths: [attachmentPath('demo_ds_0000000000000000', 'x_other_01', 'p1.jpg')] }), 'INVALID_EVIDENCE_PATH');
   const forged = newId('forged');
-  const w = await trySet(U.db, attachmentDoc(orgId, forged, 'p1.png'), { authorUid: U.uid, contentType: 'image/png', data: Bytes.fromUint8Array(JPEG()) });
+  const w = await uploadCounted(U, attachmentDoc(orgId, forged, 'p1.png'), { authorUid: U.uid, contentType: 'image/png', data: Bytes.fromUint8Array(JPEG()) });
   check(['§17.3'], 'rules accept JPEG bytes declared as .png/image/png (only the server can see the bytes)', w === 'ALLOWED', w);
   await expectRejected(['INVALID_EVIDENCE_PATH', 'FR-021', '§17.3'], 'JPEG bytes declared as PNG => INVALID_EVIDENCE_PATH (magic bytes checked)', await submit(U, orgId, { clientEventId: forged, declaredAttachmentPaths: [attachmentPath(orgId, forged, 'p1.png')] }), 'INVALID_EVIDENCE_PATH');
 }
@@ -94,11 +95,11 @@ await expectRejected(['BAD_CLAIM_SPAN', '§8.1'], 'claim naming a different asse
   const id = newId('interrupted');
   const sub = await submit(U, orgId, { clientEventId: id, assetId: 'DOOR-04', originalText: 'Photo of the maglock', declaredAttachmentPaths: [attachmentPath(orgId, id, 'maglock.jpg')] });
   await expectRejected(['MISSING_ATTACHMENT', '§17.8 upload interruption', 'FR-021'], 'declared attachment that was never uploaded => MISSING_ATTACHMENT', sub, 'MISSING_ATTACHMENT');
-  const late = await trySet(U.db, attachmentDoc(orgId, id, 'maglock.jpg'), { authorUid: U.uid, contentType: 'image/jpeg', data: Bytes.fromUint8Array(JPEG()) });
+  const late = await uploadCounted(U, attachmentDoc(orgId, id, 'maglock.jpg'), { authorUid: U.uid, contentType: 'image/jpeg', data: Bytes.fromUint8Array(JPEG()) });
   const again = await ingest(id);
   check(['§8.2', 'BACKEND §7'], 'REJECTED is final: uploading the file afterwards does not revive the same clientEventId', late === 'ALLOWED' && again.result?.status === 'REJECTED' && again.result?.reasonCode === 'MISSING_ATTACHMENT', { late, again: again.body });
   const retryId = newId('retry');
-  await trySet(U.db, attachmentDoc(orgId, retryId, 'maglock.jpg'), { authorUid: U.uid, contentType: 'image/jpeg', data: Bytes.fromUint8Array(JPEG(48)) });
+  await uploadCounted(U, attachmentDoc(orgId, retryId, 'maglock.jpg'), { authorUid: U.uid, contentType: 'image/jpeg', data: Bytes.fromUint8Array(JPEG(48)) });
   const retry = await submit(U, orgId, { clientEventId: retryId, assetId: 'DOOR-04', originalText: 'Photo of the maglock', declaredAttachmentPaths: [attachmentPath(orgId, retryId, 'maglock.jpg')] });
   const rev = await read(U.db, `orgs/${orgId}/events/evt_${retryId}`);
   check(['§11.5', 'FR-021'], 'resubmitting under a new clientEventId with the upload done is PROCESSED with server-observed size and MD5', retry.result?.status === 'PROCESSED' && rev?.attachments?.[0]?.size === 48 && rev?.attachments?.[0]?.contentType === 'image/jpeg' && typeof rev?.attachments?.[0]?.md5Hash === 'string', { result: retry.res?.body, attachments: rev?.attachments });
@@ -110,8 +111,8 @@ await expectRejected(['BAD_CLAIM_SPAN', '§8.1'], 'claim naming a different asse
   const claims = await stage(U, orgId, envelope(U, { originalText: 'ok ok', candidateClaims: Array.from({ length: 13 }, () => claim('ok ok', 'ok', 'FACP-02')) }));
   const id = newId('many');
   const files = await stage(U, orgId, envelope(U, { clientEventId: id, declaredAttachmentPaths: [1, 2, 3, 4, 5].map((n) => attachmentPath(orgId, id, `p${n}.jpg`)) }));
-  const fat = await trySet(U.db, attachmentDoc(orgId, newId('fat'), 'p1.jpg'), { authorUid: U.uid, contentType: 'image/jpeg', data: Bytes.fromUint8Array(JPEG(900 * 1024 + 1)) });
-  check(['TOO_LARGE', '§17.3', 'FR-021'], 'text > 4000 chars, > 12 claims, > 4 attachments and a 900 KiB + 1 B image are denied at staging', [big, claims, files, fat].every((x) => x === 'permission-denied'), { big, claims, files, fat });
+  const fat = await uploadCounted(U, attachmentDoc(orgId, newId('fat'), 'p1.jpg'), { authorUid: U.uid, contentType: 'image/jpeg', data: Bytes.fromUint8Array(JPEG(200 * 1024 + 1)) });
+  check(['TOO_LARGE', '§17.3', 'FR-021'], 'text > 4000 chars, > 12 claims, > 4 attachments and a 200 KiB + 1 B image (demo-org cap) are denied at staging', [big, claims, files, fat].every((x) => x === 'permission-denied'), { big, claims, files, fat });
   skip(['TOO_LARGE'], 'TOO_LARGE as an ingestion reasonCode', 'unreachable through the client SDK because the rules reject first; exercised with server-staged envelopes in tests/integration/coverage-gaps.test.ts');
 }
 
@@ -155,7 +156,7 @@ skip(['RATE_LIMITED'], 'RATE_LIMITED after 500 staged submissions per member per
 
   // A photo alone is never a test (FR-021).
   const pid = newId('photo');
-  await trySet(U.db, attachmentDoc(orgId, pid, 'door.jpg'), { authorUid: U.uid, contentType: 'image/jpeg', data: Bytes.fromUint8Array(JPEG()) });
+  await uploadCounted(U, attachmentDoc(orgId, pid, 'door.jpg'), { authorUid: U.uid, contentType: 'image/jpeg', data: Bytes.fromUint8Array(JPEG()) });
   const photoText = 'Photo: door closes and latches';
   const photo = await submit(U, orgId, { clientEventId: pid, assetId: 'DOOR-04', originalText: photoText, observedAt: wat('15:22'), observedAtAuthority: 'USER_ENTERED', declaredAttachmentPaths: [attachmentPath(orgId, pid, 'door.jpg')], candidateClaims: [claim(photoText, 'door closes and latches', 'DOOR-04', 'TEST_RESULT', 'TEST_PASSED')] });
   const d2 = await asset('DOOR-04');
@@ -194,22 +195,24 @@ skip(['RATE_LIMITED'], 'RATE_LIMITED after 500 staged submissions per member per
   const p = (f) => attachmentDoc(orgId, id, f);
   const ok = { authorUid: U.uid, contentType: 'image/jpeg', data: Bytes.fromUint8Array(JPEG()) };
   const results = {
-    jpeg: await trySet(U.db, p('a.jpg'), ok),
-    png: await trySet(U.db, p('b.png'), { authorUid: U.uid, contentType: 'image/png', data: Bytes.fromUint8Array(PNG()) }),
-    maxSize: await trySet(U.db, p('max.jpg'), { ...ok, data: Bytes.fromUint8Array(JPEG(900 * 1024)) }),
-    gif: await trySet(U.db, p('c.gif'), { authorUid: U.uid, contentType: 'image/gif', data: Bytes.fromUint8Array(JPEG()) }),
-    typeMismatch: await trySet(U.db, p('d.jpg'), { ...ok, contentType: 'image/png' }),
-    otherAuthor: await trySet(U.db, p('e.jpg'), { ...ok, authorUid: 'synthetic_supervisor' }),
-    empty: await trySet(U.db, p('f.jpg'), { ...ok, data: Bytes.fromUint8Array(new Uint8Array(0)) }),
-    notBytes: await trySet(U.db, p('g.jpg'), { ...ok, data: 'ffd8ff' }),
-    extraField: await trySet(U.db, p('h.jpg'), { ...ok, verified: true }),
-    badName: await trySet(U.db, p('../x.jpg'), ok),
-    overwrite: await trySet(U.db, p('a.jpg'), ok),
+    jpeg: await uploadCounted(U, p('a.jpg'), ok),
+    png: await uploadCounted(U, p('b.png'), { authorUid: U.uid, contentType: 'image/png', data: Bytes.fromUint8Array(PNG()) }),
+    maxSize: await uploadCounted(U, p('max.jpg'), { ...ok, data: Bytes.fromUint8Array(JPEG(200 * 1024)) }),
+    overSize: await uploadCounted(U, p('over.jpg'), { ...ok, data: Bytes.fromUint8Array(JPEG(200 * 1024 + 1)) }),
+    uncounted: await trySet(U.db, p('u.jpg'), ok),
+    gif: await uploadCounted(U, p('c.gif'), { authorUid: U.uid, contentType: 'image/gif', data: Bytes.fromUint8Array(JPEG()) }),
+    typeMismatch: await uploadCounted(U, p('d.jpg'), { ...ok, contentType: 'image/png' }),
+    otherAuthor: await uploadCounted(U, p('e.jpg'), { ...ok, authorUid: 'synthetic_supervisor' }),
+    empty: await uploadCounted(U, p('f.jpg'), { ...ok, data: Bytes.fromUint8Array(new Uint8Array(0)) }),
+    notBytes: await uploadCounted(U, p('g.jpg'), { ...ok, data: 'ffd8ff' }),
+    extraField: await uploadCounted(U, p('h.jpg'), { ...ok, verified: true }),
+    badName: await uploadCounted(U, p('../x.jpg'), ok),
+    overwrite: await uploadCounted(U, p('a.jpg'), ok),
     update: await tryUpdate(U.db, p('a.jpg'), { contentType: 'image/png' }),
     delete: await tryDelete(U.db, p('a.jpg')),
   };
   const allowed = ['jpeg', 'png', 'maxSize'];
-  check(['FR-021', '§17.3', 'I-01'], 'attachments: JPEG/PNG 1 B–900 KiB accepted; wrong type, mismatch, other author, empty, extra fields, bad names, overwrite, update and delete denied', Object.entries(results).every(([k, v]) => (allowed.includes(k) ? v === 'ALLOWED' : v !== 'ALLOWED')), results);
+  check(['FR-021', '§17.3', 'I-01'], 'attachments (counted uploads): JPEG/PNG 1 B–200 KiB accepted in demo orgs; over the cap, uncounted, wrong type, mismatch, other author, empty, extra fields, bad names, overwrite, update and delete denied', Object.entries(results).every(([k, v]) => (allowed.includes(k) ? v === 'ALLOWED' : v !== 'ALLOWED')), results);
   const sub = await submit(U, orgId, { clientEventId: id, assetId: 'DOOR-04', originalText: 'Two photos of the door', declaredAttachmentPaths: [attachmentPath(orgId, id, 'a.jpg'), attachmentPath(orgId, id, 'b.png')] });
   const ev = await read(U.db, `orgs/${orgId}/events/evt_${id}`);
   check(['FR-021', 'FR-022'], 'an event with a JPEG and a PNG is PROCESSED and keeps both references', sub.result?.status === 'PROCESSED' && ev?.attachments?.map((x) => x.contentType).join() === 'image/jpeg,image/png', ev?.attachments);
@@ -240,7 +243,25 @@ skip(['RATE_LIMITED'], 'RATE_LIMITED after 500 staged submissions per member per
   check(['§17.8', 'I-01', '§11.4'], 'after duplicates, rejections and interrupted uploads: one event per revision, projections current, nothing verified', problems.length === 0 && hashes, problems);
 }
 
+// --- Upload quota (Spark protection): 12 counted photos per member in a demo org ----------
+{
+  const W = await newUser('quota');
+  const ws = await W.call('startDemoSession', { role: 'TECHNICIAN', scenario: 'BASELINE' });
+  const wOrg = ws.result.orgId;
+  created.push(wOrg);
+  const qid = newId('quota');
+  const data = { authorUid: W.uid, contentType: 'image/jpeg', data: Bytes.fromUint8Array(JPEG()) };
+  const first12 = [];
+  for (let n = 1; n <= 12; n++) first12.push(await uploadCounted(W, attachmentDoc(wOrg, qid, `q${n}.jpg`), data));
+  const thirteenth = await uploadCounted(W, attachmentDoc(wOrg, qid, 'q13.jpg'), data);
+  const counter = await read(W.db, `orgs/${wOrg}/uploadQuota/${W.uid}`);
+  const resetAttempt = await trySet(W.db, `orgs/${wOrg}/uploadQuota/${W.uid}`, { count: 0, lastFile: 'x/y.jpg' });
+  check(['Spark quota', '§17.3'], 'a member gets exactly 12 counted photo uploads in a demo org; the 13th is denied and the counter cannot be reset', first12.every((x) => x === 'ALLOWED') && thirteenth === 'permission-denied' && counter?.count === 12 && resetAttempt === 'permission-denied', { first12, thirteenth, count: counter?.count, resetAttempt });
+  const wr = await W.call('requestDemoReset', { sessionId: ws.result.sessionId, scenario: 'BASELINE' });
+  check(['§13.5'], 'quota org reset to BASELINE', wr.status === 200, wr.body);
+}
+
 const reset = await U.call('requestDemoReset', { sessionId: s.result.sessionId, scenario: 'BASELINE' });
 check(['§13.5'], 'contract org reset to BASELINE', reset.status === 200, reset.body);
-await writeReport('ingestion-contract', { createdOrgs: created, finalState: { [orgId]: 'BASELINE (reset)' } });
+await writeReport('ingestion-contract', { createdOrgs: created, finalState: Object.fromEntries(created.map((o) => [o, 'BASELINE (reset)'])) });
 await shutdown();

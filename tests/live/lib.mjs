@@ -19,12 +19,14 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   getFirestore,
   setDoc,
   setLogLevel,
   terminate,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 
 // Expected rule denials are asserted on; don't let the SDK log each one as an error.
@@ -256,6 +258,26 @@ export const PNG = (n = 32) => {
 };
 export const attachmentDoc = (orgId, clientEventId, file) => `orgs/${orgId}/evidence/${clientEventId}/files/${file}`;
 export const attachmentPath = (orgId, clientEventId, file) => `orgs/${orgId}/evidence/${clientEventId}/${file}`;
+
+/**
+ * Counted upload (upload-quota rules): write the evidence file in one batch with the uploader's
+ * counter orgs/{orgId}/uploadQuota/{uid} = {count: previous + 1, lastFile: "{clientEventId}/{file}"}.
+ * Resolves to 'ALLOWED' or the Firestore error code, like trySet.
+ */
+export const uploadCounted = (user, path, data) => attempt(async () => {
+  const m = /^orgs\/([^/]+)\/evidence\/([^/]+)\/files\/(.+)$/.exec(path);
+  if (!m) throw Object.assign(new Error('not an evidence path'), { code: 'bad-path' });
+  const [, orgId, ce, file] = m;
+  const qRef = doc(user.db, `orgs/${orgId}/uploadQuota/${user.uid}`);
+  ops.sdkReads++;
+  const q = await getDocFromServer(qRef).catch(() => null);
+  const previous = q?.exists() ? q.get('count') : 0;
+  ops.sdkWrites += 2;
+  const b = writeBatch(user.db);
+  b.set(doc(user.db, path), data);
+  b.set(qRef, { count: previous + 1, lastFile: `${ce}/${file}` });
+  await b.commit();
+});
 
 /** Snapshot an org's asset projections for comparisons (no UIDs). */
 export async function assetStates(db, orgId) {
